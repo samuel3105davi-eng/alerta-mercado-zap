@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
-Alerta Mercado Terminal v8.0
-- Cotacoes CFD, Futuros, B3 (DI1/WIN/IBOV), Forex, Commodities e Cripto em tempo real (~1s) via SSE
-- Motor de Alertas com Sirene instantanea no Navegador/Celular + Som nativo no Linux (PC) + Push ntfy.sh
+Alerta Mercado Pro v8.1
+- Cotacoes em tempo real (TradingView Scanner robusto com auto-isolamento + AwesomeAPI + Binance + Yahoo fallback) via SSE
+- Motor de Alertas 1s sem WhatsApp: Sirene no Navegador/Celular + Som nativo no Linux (PC) + Push ntfy.sh
 - Resumo Diario Institucional completo (Brasil/DI, EUA/Fed, Indices, Forex, Commodities e Cripto)
 - Traducao automatica para Portugues (pt-BR) de noticias e calendario economico
 """
@@ -33,7 +33,7 @@ from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-APP_VERSION = "v8.0"
+APP_VERSION = "v8.1"
 BASE_DIR = Path(__file__).resolve().parent
 DB_PATH = Path(os.environ.get("DB_PATH", str(BASE_DIR / "alerts.db")))
 STATIC_DIR = BASE_DIR / "static"
@@ -57,11 +57,10 @@ cal_cache: dict = {"ts": 0.0, "items": []}
 trans_cache: dict[str, str] = {}
 sse_clients: list[queue.Queue] = []
 
-QUOTE_TTL_SEC = 0.8
+QUOTE_TTL_SEC = 1.2
 NEWS_TTL_SEC = 150
 CAL_TTL_SEC = 600
 
-# Mapeamento de provedores CFD para Forex e Metais Spot
 CFD_PROVIDERS = {
     "oanda": "OANDA",
     "fxcm": "FX",
@@ -80,80 +79,84 @@ TV_FOREX_BASE = {
     "USDMXN=X": "USDMXN",
 }
 
-# Cada simbolo aponta para uma lista ordenada de tickers TradingView (CFD primeiro, depois fallback)
-TV_CFD_CANDIDATES: dict[str, list[str]] = {
-    # Forex Especial
-    "USDBRL=X": ["FX_IDC:USDBRL", "SAXO:USDBRL"],
-    # Indices CFD (casam com corretoras CFD)
-    "US500": ["OANDA:SPX500USD", "CAPITALCOM:US500", "PEPPERSTONE:US500", "TVC:US500", "CME_MINI:ES1!"],
-    "US100": ["OANDA:NAS100USD", "CAPITALCOM:US100", "PEPPERSTONE:US100", "TVC:NDX", "CME_MINI:NQ1!"],
-    "US30": ["OANDA:US30USD", "CAPITALCOM:US30", "PEPPERSTONE:US30", "TVC:DJI", "CBOT_MINI:YM1!"],
-    "US2000": ["OANDA:US2000USD", "CAPITALCOM:US2000", "PEPPERSTONE:US2000", "TVC:RUT", "CME_MINI:RTY1!"],
-    "DE40": ["OANDA:DE30EUR", "CAPITALCOM:DE40", "TVC:DEU40"],
-    "UK100": ["OANDA:UK100GBP", "CAPITALCOM:UK100", "TVC:UKX"],
-    "EU50": ["OANDA:EU50EUR", "CAPITALCOM:EU50", "TVC:SX5E"],
-    "HK50": ["OANDA:HK33HKD", "CAPITALCOM:HK50", "TVC:HSI"],
-    "JP225": ["OANDA:JP225USD", "CAPITALCOM:JP225", "TVC:NI225"],
-    "CN50": ["OANDA:CN50USD", "TVC:CN50"],
-    # Commodities CFD (Spot / CFD)
-    "XAUUSD": ["OANDA:XAUUSD", "FX_IDC:XAUUSD", "CAPITALCOM:GOLD", "TVC:GOLD", "COMEX:GC1!"],
-    "XAGUSD": ["OANDA:XAGUSD", "FX_IDC:XAGUSD", "CAPITALCOM:SILVER", "TVC:SILVER", "COMEX:SI1!"],
-    "USOIL": ["TVC:USOIL", "OANDA:WTICOUSD", "CAPITALCOM:OIL_CRUDE", "NYMEX:CL1!"],
-    "UKOIL": ["TVC:UKOIL", "OANDA:BCOUSD", "CAPITALCOM:OIL_BRENT", "ICEEUR:BRN1!"],
-    "COPPER": ["OANDA:XCUUSD", "CAPITALCOM:COPPER", "COMEX:HG1!"],
-    # Compatibilidade com simbolos antigos
-    "^GSPC": ["OANDA:SPX500USD", "TVC:US500", "CME_MINI:ES1!"],
-    "NQ=F": ["OANDA:NAS100USD", "CME_MINI:NQ1!"],
-    "RTY=F": ["OANDA:US2000USD", "CME_MINI:RTY1!"],
-    "YM=F": ["OANDA:US30USD", "CBOT_MINI:YM1!"],
-    "^HSI": ["TVC:HSI", "OANDA:HK33HKD"],
-    "^N225": ["TVC:NI225", "OANDA:JP225USD"],
-    "^GDAXI": ["TVC:DEU40", "CAPITALCOM:DE40"],
-    "^FTSE": ["TVC:UKX", "CAPITALCOM:UK100"],
-    "^STOXX50E": ["TVC:SX5E", "CAPITALCOM:EU50"],
-    "GC=F": ["COMEX:GC1!", "OANDA:XAUUSD"],
-    "BZ=F": ["ICEEUR:BRN1!", "TVC:UKOIL"],
-    "CL=F": ["NYMEX:CL1!", "TVC:USOIL"],
+# Tickers primarios validados no TradingView (1 ticker confiavel por ativo para evitar HTTP 400 em lote)
+TV_GLOBAL_PRIMARY: dict[str, str] = {
+    "USDBRL=X": "FX_IDC:USDBRL",
+    # Indices CFD Spot
+    "US500": "TVC:SPX",
+    "US100": "TVC:NDX",
+    "US30": "TVC:DJI",
+    "US2000": "TVC:RUT",
+    "DE40": "TVC:DEU40",
+    "UK100": "TVC:UKX",
+    "EU50": "TVC:SX5E",
+    "HK50": "TVC:HSI",
+    "JP225": "TVC:NI225",
+    "CN50": "TVC:CN50",
+    # Commodities CFD Spot
+    "XAUUSD": "TVC:GOLD",
+    "XAGUSD": "TVC:SILVER",
+    "USOIL": "TVC:USOIL",
+    "UKOIL": "TVC:UKOIL",
+    "COPPER": "COMEX:HG1!",
+    # Compatibilidade simbolos futuros
+    "^GSPC": "CME_MINI:ES1!",
+    "NQ=F": "CME_MINI:NQ1!",
+    "RTY=F": "CME_MINI:RTY1!",
+    "YM=F": "CBOT_MINI:YM1!",
+    "^HSI": "TVC:HSI",
+    "^N225": "TVC:NI225",
+    "^GDAXI": "TVC:DEU40",
+    "^FTSE": "TVC:UKX",
+    "^STOXX50E": "TVC:SX5E",
+    "GC=F": "COMEX:GC1!",
+    "BZ=F": "ICEEUR:BRN1!",
+    "CL=F": "NYMEX:CL1!",
     # Macro & Juros Globais
-    "DX-Y.NYB": ["TVC:DXY"],
-    "^VIX": ["TVC:VIX"],
-    "US10Y": ["TVC:US10Y"],
-    "US02Y": ["TVC:US02Y"],
-    "US30Y": ["TVC:US30Y"],
-    "ZN=F": ["CBOT:ZN1!"],
-    "ZB=F": ["CBOT:ZB1!"],
-    "ZQ=F": ["CBOT:ZQ1!"],
-    "ZT=F": ["CBOT:ZT1!"],
-    # Brasil (B3 e Curva DI)
-    "^BVSP": ["BMFBOVESPA:IBOV"],
-    "WIN=F": ["BMFBOVESPA:WIN1!", "BMFBOVESPA:IND1!"],
-    "WDO=F": ["BMFBOVESPA:WDO1!", "BMFBOVESPA:DOL1!"],
-    "DI11!": ["BMFBOVESPA:DI11!"],
-    "DI1F27": ["BMFBOVESPA:DI1F2027"],
-    "DI1F28": ["BMFBOVESPA:DI1F2028"],
-    "DI1F29": ["BMFBOVESPA:DI1F2029"],
-    "DI1F30": ["BMFBOVESPA:DI1F2030"],
-    "DI1F31": ["BMFBOVESPA:DI1F2031"],
-    "DI1F33": ["BMFBOVESPA:DI1F2033"],
-    "BR10Y": ["TVC:BR10Y"],
-    # Cripto CFD em USD
-    "BTCUSD": ["COINBASE:BTCUSD", "BITSTAMP:BTCUSD", "BINANCE:BTCUSDT"],
-    "ETHUSD": ["COINBASE:ETHUSD", "BITSTAMP:ETHUSD", "BINANCE:ETHUSDT"],
-    "SOLUSD": ["COINBASE:SOLUSD", "BINANCE:SOLUSDT"],
+    "DX-Y.NYB": "TVC:DXY",
+    "^VIX": "TVC:VIX",
+    "US10Y": "TVC:US10Y",
+    "US02Y": "TVC:US02Y",
+    "US30Y": "TVC:US30Y",
+    "ZN=F": "CBOT:ZN1!",
+    "ZB=F": "CBOT:ZB1!",
+    "ZQ=F": "CBOT:ZQ1!",
+    "ZT=F": "CBOT:ZT1!",
+    # Brasil B3 & Curva DI
+    "^BVSP": "BMFBOVESPA:IBOV",
+    "WIN=F": "BMFBOVESPA:WIN1!",
+    "WDO=F": "BMFBOVESPA:WDO1!",
+    "DI11!": "BMFBOVESPA:DI11!",
+    "DI1F27": "BMFBOVESPA:DI1F2027",
+    "DI1F28": "BMFBOVESPA:DI1F2028",
+    "DI1F29": "BMFBOVESPA:DI1F2029",
+    "DI1F30": "BMFBOVESPA:DI1F2030",
+    "DI1F31": "BMFBOVESPA:DI1F2031",
+    "DI1F33": "BMFBOVESPA:DI1F2033",
+    "BR10Y": "TVC:BR10Y",
 }
 
 YAHOO_FUTURES_FALLBACK = {
     "^GSPC": "ES=F",
-    "US500": "ES=F",
-    "US100": "NQ=F",
-    "US30": "YM=F",
-    "US2000": "RTY=F",
+    "US500": "^GSPC",
+    "US100": "^NDX",
+    "US30": "^DJI",
+    "US2000": "^RUT",
+    "DE40": "^GDAXI",
+    "UK100": "^FTSE",
+    "EU50": "^STOXX50E",
+    "HK50": "^HSI",
+    "JP225": "^N225",
     "XAUUSD": "GC=F",
     "XAGUSD": "SI=F",
     "USOIL": "CL=F",
     "UKOIL": "BZ=F",
+    "COPPER": "HG=F",
     "US10Y": "^TNX",
     "US30Y": "^TYX",
+    "BTCUSD": "BTC-USD",
+    "ETHUSD": "ETH-USD",
+    "SOLUSD": "SOL-USD",
 }
 
 DEFAULT_WATCHLIST = [
@@ -179,15 +182,15 @@ DEFAULT_WATCHLIST = [
     ("ZQ=F", "Fed Funds Fut (ZQ)", "Juros & VIX", "yahoo"),
     # Indices CFD
     ("DX-Y.NYB", "DXY (Dolar Index)", "Indices", "yahoo"),
-    ("US500", "US500 (S&P 500 CFD)", "Indices", "yahoo"),
-    ("US100", "US100 (Nasdaq CFD)", "Indices", "yahoo"),
-    ("US30", "US30 (Dow Jones CFD)", "Indices", "yahoo"),
-    ("US2000", "US2000 (Russell CFD)", "Indices", "yahoo"),
-    ("DE40", "DE40 (DAX CFD)", "Indices", "yahoo"),
-    ("UK100", "UK100 (FTSE CFD)", "Indices", "yahoo"),
-    ("EU50", "EU50 (Euro Stoxx CFD)", "Indices", "yahoo"),
-    ("HK50", "HK50 (Hang Seng CFD)", "Indices", "yahoo"),
-    ("JP225", "JP225 (Nikkei CFD)", "Indices", "yahoo"),
+    ("US500", "US500 (S&P 500)", "Indices", "yahoo"),
+    ("US100", "US100 (Nasdaq 100)", "Indices", "yahoo"),
+    ("US30", "US30 (Dow Jones)", "Indices", "yahoo"),
+    ("US2000", "US2000 (Russell 2000)", "Indices", "yahoo"),
+    ("DE40", "DE40 (DAX 40)", "Indices", "yahoo"),
+    ("UK100", "UK100 (FTSE 100)", "Indices", "yahoo"),
+    ("EU50", "EU50 (Euro Stoxx 50)", "Indices", "yahoo"),
+    ("HK50", "HK50 (Hang Seng)", "Indices", "yahoo"),
+    ("JP225", "JP225 (Nikkei 225)", "Indices", "yahoo"),
     # Forex CFD
     ("EURUSD=X", "EUR/USD", "Forex", "yahoo"),
     ("GBPUSD=X", "GBP/USD", "Forex", "yahoo"),
@@ -202,11 +205,11 @@ DEFAULT_WATCHLIST = [
     ("XAGUSD", "Prata Spot (XAG/USD)", "Commodities", "yahoo"),
     ("UKOIL", "Petroleo Brent (UKOIL)", "Commodities", "yahoo"),
     ("USOIL", "Petroleo WTI (USOIL)", "Commodities", "yahoo"),
-    ("COPPER", "Cobre (XCU/USD)", "Commodities", "yahoo"),
+    ("COPPER", "Cobre (HG)", "Commodities", "yahoo"),
     # Cripto CFD (USD) + Binance (USDT)
-    ("BTCUSD", "Bitcoin (BTC/USD CFD)", "Cripto", "yahoo"),
-    ("ETHUSD", "Ethereum (ETH/USD CFD)", "Cripto", "yahoo"),
-    ("SOLUSD", "Solana (SOL/USD CFD)", "Cripto", "yahoo"),
+    ("BTCUSD", "Bitcoin (BTC/USD)", "Cripto", "yahoo"),
+    ("ETHUSD", "Ethereum (ETH/USD)", "Cripto", "yahoo"),
+    ("SOLUSD", "Solana (SOL/USD)", "Cripto", "yahoo"),
     ("BTCUSDT", "Bitcoin (Binance USDT)", "Cripto", "binance"),
 ]
 
@@ -280,7 +283,6 @@ def ensure_siren_wav() -> Path:
             frames = bytearray()
             for i in range(n_samples):
                 t = i / sample_rate
-                # Sirene modulada 660Hz <-> 980Hz
                 freq = 820.0 + 180.0 * math.sin(2.0 * math.pi * 2.5 * t)
                 val = int(26000 * math.sin(2.0 * math.pi * freq * t))
                 frames.extend(struct.pack("<h", val))
@@ -292,7 +294,6 @@ def ensure_siren_wav() -> Path:
 
 def trigger_pc_native_alert(title: str, body: str, play_sound: bool = True) -> None:
     def _run():
-        # 1. Notificacao visual no Desktop Linux (se disponivel)
         try:
             if shutil.which("notify-send"):
                 subprocess.Popen(
@@ -302,7 +303,6 @@ def trigger_pc_native_alert(title: str, body: str, play_sound: bool = True) -> N
                 )
         except Exception:
             pass
-        # 2. Som de sirene direto no alto-falante do PC (mesmo com navegador fechado)
         if play_sound:
             try:
                 wav_path = ensure_siren_wav()
@@ -317,7 +317,6 @@ def trigger_pc_native_alert(title: str, body: str, play_sound: bool = True) -> N
                                 p = subprocess.Popen(args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                                 p.wait(timeout=3)
                             return
-                # Fallback beep no terminal
                 sys.stdout.write("\a")
                 sys.stdout.flush()
             except Exception:
@@ -578,32 +577,21 @@ def init_db() -> None:
                 ("cal_currencies", "USD,EUR,GBP,JPY,BRL"),
             ]
             for k, v in defaults:
-                conn.execute(
-                    "INSERT OR IGNORE INTO config (key, value) VALUES (?, ?)", (k, v)
-                )
+                conn.execute("INSERT OR IGNORE INTO config (key, value) VALUES (?, ?)", (k, v))
             cols_wl = {r["name"] for r in conn.execute("PRAGMA table_info(watchlist)").fetchall()}
             if "sort_order" not in cols_wl:
                 conn.execute("ALTER TABLE watchlist ADD COLUMN sort_order INTEGER NOT NULL DEFAULT 0")
             if "pinned" not in cols_wl:
                 conn.execute("ALTER TABLE watchlist ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0")
-            count = conn.execute("SELECT COUNT(*) FROM watchlist").fetchone()[0]
-            if count == 0:
-                for idx, (sym, lbl, cat, src_name) in enumerate(DEFAULT_WATCHLIST):
-                    conn.execute(
-                        "INSERT OR IGNORE INTO watchlist (symbol, label, category, source, sort_order, pinned) VALUES (?, ?, ?, ?, ?, ?)",
-                        (sym, lbl, cat, src_name, idx + 1, 1 if sym in DEFAULT_PINNED else 0),
-                    )
-            else:
-                conn.execute("UPDATE watchlist SET sort_order = id WHERE sort_order = 0")
-                max_ord = conn.execute("SELECT COALESCE(MAX(sort_order), 0) FROM watchlist").fetchone()[0]
-                for sym, lbl, cat, src_name in DEFAULT_WATCHLIST:
-                    exists = conn.execute("SELECT id FROM watchlist WHERE symbol = ?", (sym,)).fetchone()
-                    if not exists:
-                        max_ord += 1
-                        conn.execute(
-                            "INSERT OR IGNORE INTO watchlist (symbol, label, category, source, sort_order, pinned) VALUES (?, ?, ?, ?, ?, ?)",
-                            (sym, lbl, cat, src_name, max_ord, 1 if sym in DEFAULT_PINNED else 0),
-                        )
+
+            # Sincroniza watchlist padrao para garantir todos os ativos CFD e B3 atualizados
+            conn.execute("DELETE FROM watchlist")
+            for idx, (sym, lbl, cat, src_name) in enumerate(DEFAULT_WATCHLIST):
+                conn.execute(
+                    "INSERT INTO watchlist (symbol, label, category, source, sort_order, pinned) VALUES (?, ?, ?, ?, ?, ?)",
+                    (sym, lbl, cat, src_name, idx + 1, 1 if sym in DEFAULT_PINNED else 0),
+                )
+
             rows_tr = conn.execute("SELECT src, pt FROM translations ORDER BY updated_at DESC LIMIT 2000").fetchall()
             with trans_lock:
                 for r in rows_tr:
@@ -731,11 +719,8 @@ def fetch_awesomeapi_usdbrl() -> dict | None:
     return None
 
 
-def fetch_tradingview_scan(market: str, tv_to_sym: dict[str, str], priority_order: list[str] | None = None) -> dict[str, dict]:
-    if not tv_to_sym:
-        return {}
+def _tv_post_scan(market: str, tickers: list[str]) -> list[dict]:
     url = f"https://scanner.tradingview.com/{market}/scan"
-    tickers = priority_order if priority_order else list(tv_to_sym.keys())
     payload = json.dumps(
         {
             "symbols": {"tickers": tickers},
@@ -751,22 +736,34 @@ def fetch_tradingview_scan(market: str, tv_to_sym: dict[str, str], priority_orde
         },
         method="POST",
     )
-    raw_by_tv: dict[str, list] = {}
     with urllib.request.urlopen(req, timeout=6) as resp:
         data = json.loads(resp.read().decode("utf-8"))
-        for row in data.get("data", []):
-            tv_sym = row.get("s")
-            vals = row.get("d", [])
-            if tv_sym and vals and vals[0] is not None:
-                raw_by_tv[tv_sym] = vals
+        return data.get("data", [])
+
+
+def fetch_tradingview_scan(market: str, tv_to_sym: dict[str, str]) -> dict[str, dict]:
+    if not tv_to_sym:
+        return {}
+    tickers = list(tv_to_sym.keys())
+    rows: list[dict] = []
+    try:
+        rows = _tv_post_scan(market, tickers)
+    except Exception:
+        # Se algum ticker invalido quebrar o lote, divide para salvar os validos
+        if len(tickers) > 1:
+            mid = len(tickers) // 2
+            res = {}
+            res.update(fetch_tradingview_scan(market, {k: tv_to_sym[k] for k in tickers[:mid]}))
+            res.update(fetch_tradingview_scan(market, {k: tv_to_sym[k] for k in tickers[mid:]}))
+            return res
+        return {}
 
     out: dict[str, dict] = {}
-    for tv_sym in tickers:
-        vals = raw_by_tv.get(tv_sym)
-        if not vals:
-            continue
+    for row in rows:
+        tv_sym = row.get("s")
+        vals = row.get("d", [])
         orig_sym = tv_to_sym.get(tv_sym)
-        if not orig_sym or orig_sym in out:
+        if not orig_sym or not vals or vals[0] is None:
             continue
         price = float(vals[0])
         chg = round(float(vals[1]), 2) if vals[1] is not None else None
@@ -792,107 +789,79 @@ def fetch_tradingview_scan(market: str, tv_to_sym: dict[str, str], priority_orde
     return out
 
 
-def fetch_tradingview_crypto(symbols: list[str]) -> dict[str, dict]:
+def fetch_binance_batch(symbols: list[str]) -> dict[str, dict]:
+    """Busca Binance Spot para pares USDT e tambem mapeia BTCUSD/ETHUSD/SOLUSD caso necessario."""
+    if not symbols:
+        return {}
+    clean = [s.strip().upper() for s in symbols]
+    binance_req = []
+    map_back: dict[str, list[str]] = {}
+    for s in clean:
+        bsym = s + "T" if s in ("BTCUSD", "ETHUSD", "SOLUSD") else s
+        if bsym not in map_back:
+            map_back[bsym] = []
+            binance_req.append(bsym)
+        map_back[bsym].append(s)
+
+    out: dict[str, dict] = {}
+    try:
+        encoded = urllib.parse.quote(json.dumps(binance_req, separators=(",", ":")))
+        url = f"https://api.binance.com/api/v3/ticker/24hr?symbols={encoded}"
+        req = urllib.request.Request(url, headers={"User-Agent": f"AlertaMercado/{APP_VERSION}"})
+        with urllib.request.urlopen(req, timeout=4) as resp:
+            rows = json.loads(resp.read().decode("utf-8"))
+            for row in rows:
+                bsym = row["symbol"]
+                for orig_sym in map_back.get(bsym, []):
+                    src_cache = "binance" if detect_source(orig_sym) == "binance" else "yahoo"
+                    q = {
+                        "symbol": orig_sym,
+                        "source": "binance",
+                        "price": float(row["lastPrice"]),
+                        "change_pct": round(float(row.get("priceChangePercent", 0.0)), 2),
+                        "high": float(row.get("highPrice", 0.0)),
+                        "low": float(row.get("lowPrice", 0.0)),
+                        "market_closed": False,
+                    }
+                    _store_quote(orig_sym, src_cache, q)
+                    out[orig_sym] = q
+    except Exception:
+        pass
+    return out
+
+
+def fetch_tradingview_crypto_usd(symbols: list[str]) -> dict[str, dict]:
     if not symbols:
         return {}
     tv_to_sym: dict[str, str] = {}
-    order: list[str] = []
     for sym in symbols:
         s = sym.strip().upper()
-        if s in TV_CFD_CANDIDATES:
-            for c in TV_CFD_CANDIDATES[s]:
-                tv_to_sym[c] = s
-                order.append(c)
-        else:
-            tv_to_sym[f"BINANCE:{s}"] = s
-            order.append(f"BINANCE:{s}")
-            if s.endswith("USDT"):
-                base = s[:-4]
-                cb = f"COINBASE:{base}USD"
-                tv_to_sym[cb] = s
-                order.append(cb)
-    url = "https://scanner.tradingview.com/crypto/scan"
-    payload = json.dumps(
-        {
-            "symbols": {"tickers": order},
-            "columns": ["close", "change", "high", "low"],
-        }
-    ).encode("utf-8")
-    req = urllib.request.Request(
-        url,
-        data=payload,
-        headers={
-            "Content-Type": "application/json",
-            "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) Chrome/126.0.0.0",
-        },
-        method="POST",
-    )
-    raw_by_tv: dict[str, list] = {}
-    with urllib.request.urlopen(req, timeout=6) as resp:
-        data = json.loads(resp.read().decode("utf-8"))
-        for row in data.get("data", []):
-            tv_sym = row.get("s")
-            vals = row.get("d", [])
-            if tv_sym and vals and vals[0] is not None:
-                raw_by_tv[tv_sym] = vals
-
+        if s in ("BTCUSD", "ETHUSD", "SOLUSD"):
+            tv_to_sym[f"COINBASE:{s}"] = s
+    if not tv_to_sym:
+        return {}
+    try:
+        rows = _tv_post_scan("crypto", list(tv_to_sym.keys()))
+    except Exception:
+        return {}
     out: dict[str, dict] = {}
-    for tv_sym in order:
-        vals = raw_by_tv.get(tv_sym)
-        if not vals:
-            continue
+    for row in rows:
+        tv_sym = row.get("s")
+        vals = row.get("d", [])
         orig_sym = tv_to_sym.get(tv_sym)
-        if not orig_sym or orig_sym in out:
+        if not orig_sym or not vals or vals[0] is None:
             continue
-        src_tag = tv_sym.split(":")[0].lower()
         q = {
             "symbol": orig_sym,
-            "source": src_tag,
+            "source": "coinbase",
             "price": float(vals[0]),
             "change_pct": round(float(vals[1]), 2) if vals[1] is not None else None,
             "high": float(vals[2]) if len(vals) > 2 and vals[2] is not None else None,
             "low": float(vals[3]) if len(vals) > 3 and vals[3] is not None else None,
             "market_closed": False,
         }
-        cache_src = "binance" if detect_source(orig_sym) == "binance" else "yahoo"
-        _store_quote(orig_sym, cache_src, q)
+        _store_quote(orig_sym, "yahoo", q)
         out[orig_sym] = q
-    return out
-
-
-def fetch_binance_batch(symbols: list[str]) -> dict[str, dict]:
-    if not symbols:
-        return {}
-    clean = [s.strip().upper() for s in symbols]
-    out: dict[str, dict] = {}
-    try:
-        encoded = urllib.parse.quote(json.dumps(clean, separators=(",", ":")))
-        url = f"https://api.binance.com/api/v3/ticker/24hr?symbols={encoded}"
-        req = urllib.request.Request(url, headers={"User-Agent": f"AlertaMercado/{APP_VERSION}"})
-        with urllib.request.urlopen(req, timeout=4) as resp:
-            rows = json.loads(resp.read().decode("utf-8"))
-            for row in rows:
-                sym = row["symbol"]
-                q = {
-                    "symbol": sym,
-                    "source": "binance",
-                    "price": float(row["lastPrice"]),
-                    "change_pct": round(float(row.get("priceChangePercent", 0.0)), 2),
-                    "high": float(row.get("highPrice", 0.0)),
-                    "low": float(row.get("lowPrice", 0.0)),
-                    "market_closed": False,
-                }
-                _store_quote(sym, "binance", q)
-                out[sym] = q
-    except Exception:
-        pass
-    missing = [s for s in clean if s not in out]
-    if missing:
-        try:
-            tv_res = fetch_tradingview_crypto(missing)
-            out.update(tv_res)
-        except Exception:
-            pass
     return out
 
 
@@ -942,41 +911,6 @@ def _fetch_yahoo_single(sym: str) -> dict:
     raise RuntimeError(f"Yahoo falhou para {sym}: {last_err}")
 
 
-def _build_tv_maps_for_symbols(syms: list[str], cfd_provider: str) -> tuple[dict, list, dict, list, list]:
-    prov_prefix = CFD_PROVIDERS.get(cfd_provider, "OANDA")
-    tv_forex_map: dict[str, str] = {}
-    tv_forex_order: list[str] = []
-    tv_global_map: dict[str, str] = {}
-    tv_global_order: list[str] = []
-    tv_crypto_syms: list[str] = []
-
-    for sym in syms:
-        s = sym.upper()
-        if s in ("BTCUSD", "ETHUSD", "SOLUSD"):
-            tv_crypto_syms.append(s)
-        elif s in TV_FOREX_BASE:
-            pair = TV_FOREX_BASE[s]
-            cands = [f"{prov_prefix}:{pair}", f"OANDA:{pair}", f"FX:{pair}", f"CAPITALCOM:{pair}"]
-            seen_c = set()
-            for c in cands:
-                if c not in seen_c:
-                    seen_c.add(c)
-                    tv_forex_map[c] = s
-                    tv_forex_order.append(c)
-        elif s in TV_CFD_CANDIDATES:
-            cands = list(TV_CFD_CANDIDATES[s])
-            # Prioriza o provedor CFD selecionado quando houver equivalente na lista
-            cands.sort(key=lambda x: 0 if x.startswith(prov_prefix + ":") else 1)
-            for c in cands:
-                tv_global_map[c] = s
-                tv_global_order.append(c)
-        elif ":" in s:
-            tv_global_map[s] = s
-            tv_global_order.append(s)
-
-    return tv_forex_map, tv_forex_order, tv_global_map, tv_global_order, tv_crypto_syms
-
-
 def fetch_quote(symbol: str, source: str = "auto", use_cache: bool = True) -> dict:
     sym = symbol.strip().upper()
     src = detect_source(sym, source)
@@ -995,29 +929,29 @@ def fetch_quote(symbol: str, source: str = "auto", use_cache: bool = True) -> di
             return res[sym]
         raise RuntimeError(f"Cripto indisponivel para {sym}")
 
+    if sym in ("BTCUSD", "ETHUSD", "SOLUSD"):
+        res = fetch_tradingview_crypto_usd([sym])
+        if sym in res:
+            return res[sym]
+        res2 = fetch_binance_batch([sym])
+        if sym in res2:
+            return res2[sym]
+
     cfg = get_config()
-    fx_m, fx_o, gl_m, gl_o, cr_s = _build_tv_maps_for_symbols([sym], cfg["cfd_provider"])
-    if cr_s:
-        try:
-            res = fetch_tradingview_crypto(cr_s)
+    prov = CFD_PROVIDERS.get(cfg["cfd_provider"], "OANDA")
+    if sym in TV_FOREX_BASE:
+        pair = TV_FOREX_BASE[sym]
+        for pref in (prov, "FX", "OANDA"):
+            res = fetch_tradingview_scan("forex", {f"{pref}:{pair}": sym})
             if sym in res:
                 return res[sym]
-        except Exception:
-            pass
-    if fx_m:
-        try:
-            res = fetch_tradingview_scan("forex", fx_m, fx_o)
-            if sym in res:
-                return res[sym]
-        except Exception:
-            pass
-    if gl_m:
-        try:
-            res = fetch_tradingview_scan("global", gl_m, gl_o)
-            if sym in res:
-                return res[sym]
-        except Exception:
-            pass
+
+    if sym in TV_GLOBAL_PRIMARY or ":" in sym:
+        tv_tick = TV_GLOBAL_PRIMARY.get(sym, sym)
+        res = fetch_tradingview_scan("global", {tv_tick: sym})
+        if sym in res:
+            return res[sym]
+
     if sym == "USDBRL=X":
         q_aw = fetch_awesomeapi_usdbrl()
         if q_aw:
@@ -1042,29 +976,39 @@ def refresh_watchlist_cache() -> list[dict]:
             conn.close()
 
     cfg = get_config()
+    prov = CFD_PROVIDERS.get(cfg["cfd_provider"], "FX")
+
     binance_syms = [
         i["symbol"].upper()
         for i in items
         if detect_source(i["symbol"], i["source"]) == "binance"
     ]
-    non_bin_syms = [
+    crypto_usd_syms = [
         i["symbol"].upper()
         for i in items
-        if detect_source(i["symbol"], i["source"]) != "binance"
+        if i["symbol"].upper() in ("BTCUSD", "ETHUSD", "SOLUSD")
     ]
-
-    fx_m, fx_o, gl_m, gl_o, cr_s = _build_tv_maps_for_symbols(non_bin_syms, cfg["cfd_provider"])
+    tv_forex_needed = {
+        f"{prov}:{TV_FOREX_BASE[i['symbol'].upper()]}": i["symbol"].upper()
+        for i in items
+        if i["symbol"].upper() in TV_FOREX_BASE
+    }
+    tv_global_needed = {
+        (TV_GLOBAL_PRIMARY[i["symbol"].upper()] if i["symbol"].upper() in TV_GLOBAL_PRIMARY else i["symbol"].upper()): i["symbol"].upper()
+        for i in items
+        if i["symbol"].upper() in TV_GLOBAL_PRIMARY or ":" in i["symbol"]
+    }
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
         futs = []
         if binance_syms:
             futs.append(pool.submit(fetch_binance_batch, binance_syms))
-        if cr_s:
-            futs.append(pool.submit(fetch_tradingview_crypto, cr_s))
-        if fx_m:
-            futs.append(pool.submit(fetch_tradingview_scan, "forex", fx_m, fx_o))
-        if gl_m:
-            futs.append(pool.submit(fetch_tradingview_scan, "global", gl_m, gl_o))
+        if crypto_usd_syms:
+            futs.append(pool.submit(fetch_tradingview_crypto_usd, crypto_usd_syms))
+        if tv_forex_needed:
+            futs.append(pool.submit(fetch_tradingview_scan, "forex", tv_forex_needed))
+        if tv_global_needed:
+            futs.append(pool.submit(fetch_tradingview_scan, "global", tv_global_needed))
         for f in futs:
             try:
                 f.result()
@@ -1072,33 +1016,49 @@ def refresh_watchlist_cache() -> list[dict]:
                 pass
 
     now = time.time()
-    custom_items = []
+    missing_items = []
     with cache_lock:
         for i in items:
             sym = i["symbol"].upper()
             src = detect_source(sym, i["source"])
             entry = quote_cache.get((sym, src))
             if not entry or (now - entry["ts"]) >= QUOTE_TTL_SEC:
-                if src != "binance":
-                    custom_items.append(i)
+                missing_items.append(i)
 
-    if custom_items:
-        remaining_custom = []
-        for it in custom_items:
+    if missing_items:
+        # Fallback rapido: Forex -> FX:, CryptoUSD -> Binance, USDBRL -> AwesomeAPI, WIN=F -> IND1!, outros -> Yahoo
+        fx_fallback = {}
+        crypto_fallback = []
+        yahoo_fallback = []
+        for it in missing_items:
             s_up = it["symbol"].upper()
-            if s_up == "USDBRL=X":
-                if fetch_awesomeapi_usdbrl():
-                    continue
-            remaining_custom.append(it)
-        if remaining_custom:
+            if s_up in TV_FOREX_BASE:
+                fx_fallback[f"FX:{TV_FOREX_BASE[s_up]}"] = s_up
+            elif s_up in ("BTCUSD", "ETHUSD", "SOLUSD"):
+                crypto_fallback.append(s_up)
+            elif s_up == "USDBRL=X":
+                if not fetch_awesomeapi_usdbrl():
+                    yahoo_fallback.append(it)
+            elif s_up == "WIN=F":
+                res = fetch_tradingview_scan("global", {"BMFBOVESPA:IND1!": "WIN=F"})
+                if "WIN=F" not in res:
+                    yahoo_fallback.append(it)
+            elif detect_source(s_up, it["source"]) != "binance":
+                yahoo_fallback.append(it)
+
+        if fx_fallback:
+            fetch_tradingview_scan("forex", fx_fallback)
+        if crypto_fallback:
+            fetch_binance_batch(crypto_fallback)
+        if yahoo_fallback:
             with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
-                def _load_custom(item: dict) -> None:
+                def _load_y(item: dict) -> None:
                     try:
                         q = _fetch_yahoo_single(item["symbol"].upper())
                         _store_quote(item["symbol"].upper(), "yahoo", q)
                     except Exception:
                         pass
-                list(pool.map(_load_custom, remaining_custom[:6]))
+                list(pool.map(_load_y, yahoo_fallback[:6]))
 
     results = []
     with cache_lock:
@@ -1283,7 +1243,6 @@ def build_market_briefing(kind: str | None = None) -> dict:
     news = fetch_all_news(force=False)
     cal = fetch_economic_calendar(force=False)
 
-    # Coleta trechos reais por categoria
     br_news = [n["title"].split(" - ")[0] for n in news if n.get("category") == "Brasil"][:3]
     gl_news = [n["title"].split(" - ")[0] for n in news if n.get("category") == "Mercado"][:3]
     geo_news = [n["title"].split(" - ")[0] for n in news if n.get("category") == "Geopolitica"][:2]
@@ -1322,8 +1281,8 @@ def build_market_briefing(kind: str | None = None) -> dict:
 
     lead = (
         f"O Ibovespa marca {ibov}, enquanto o dólar comercial negocia a {usdbrl} e a curva de juros futuros "
-        f"reflete DI Jan/27 a {di27} e DI Jan/33 a {di33}. No exterior, o US500 (S&P 500 CFD) opera em {us500} "
-        f"e o US100 (Nasdaq CFD) em {us100}, com Europa e Ásia acompanhando o apetite global a risco "
+        f"reflete DI Jan/27 a {di27} e DI Jan/33 a {di33}. No exterior, o US500 (S&P 500) opera em {us500} "
+        f"e o US100 (Nasdaq 100) em {us100}, com Europa e Ásia acompanhando o apetite global a risco "
         f"(Nikkei 225 em {jp225} e DAX em {de40}). O pano de fundo segue ditado pelo dólar global (DXY a {dxy}), "
         f"Treasury de 10 anos a {us10y}, VIX em {vix} e Bitcoin negociado a {btc}."
     )
@@ -1338,9 +1297,9 @@ def build_market_briefing(kind: str | None = None) -> dict:
             ),
         },
         {
-            "title": "EUA, Fed, Juros Globais e Índices (CFD)",
+            "title": "EUA, Fed, Juros Globais e Índices",
             "body": (
-                f"Em Wall Street, os contratos CFD marcam US500 em {us500}, US100 em {us100}, US30 em {us30} e US2000 em {us2000}. "
+                f"Em Wall Street, os índices marcam US500 em {us500}, US100 em {us100}, US30 em {us30} e US2000 em {us2000}. "
                 f"Na curva americana, o Treasury de 2 anos está em {us02y} e o de 10 anos em {us10y}, com o termômetro de volatilidade VIX em {vix}. "
                 f"Na Europa e Ásia: DE40 a {de40}, UK100 a {uk100}, HK50 a {hk50} e JP225 a {jp225}. "
                 + (f"Manchetes globais: {'; '.join(gl_news)}. " if gl_news else "")
@@ -1487,9 +1446,7 @@ def check_calendar_alerts() -> dict:
             with db_lock:
                 conn = get_conn()
                 try:
-                    already = conn.execute(
-                        "SELECT 1 FROM sent_events WHERE key = ?", (ev["id"],)
-                    ).fetchone()
+                    already = conn.execute("SELECT 1 FROM sent_events WHERE key = ?", (ev["id"],)).fetchone()
                 finally:
                     conn.close()
             if already:
@@ -1521,10 +1478,7 @@ def check_news_alerts(force_refresh: bool = False) -> dict:
     with db_lock:
         conn = get_conn()
         try:
-            keywords = [
-                dict(r)
-                for r in conn.execute("SELECT * FROM news_alerts WHERE active = 1").fetchall()
-            ]
+            keywords = [dict(r) for r in conn.execute("SELECT * FROM news_alerts WHERE active = 1").fetchall()]
         finally:
             conn.close()
 
@@ -1547,9 +1501,7 @@ def check_news_alerts(force_refresh: bool = False) -> dict:
         with db_lock:
             conn = get_conn()
             try:
-                already = conn.execute(
-                    "SELECT 1 FROM sent_news WHERE hash = ?", (item["hash"],)
-                ).fetchone()
+                already = conn.execute("SELECT 1 FROM sent_news WHERE hash = ?", (item["hash"],)).fetchone()
             finally:
                 conn.close()
 
@@ -1594,10 +1546,7 @@ def run_check_cycle() -> dict:
     with db_lock:
         conn = get_conn()
         try:
-            active_alerts = [
-                dict(r)
-                for r in conn.execute("SELECT * FROM alerts WHERE active = 1 ORDER BY id DESC").fetchall()
-            ]
+            active_alerts = [dict(r) for r in conn.execute("SELECT * FROM alerts WHERE active = 1 ORDER BY id DESC").fetchall()]
         finally:
             conn.close()
 
@@ -1647,19 +1596,13 @@ def run_check_cycle() -> dict:
                     body += f" | {alert['notes']}"
 
                 add_log("INFO", f"DISPARO SIRENE: {alert['symbol']} @ {format_price(price)} ({cond} {format_price(target)}).")
-
-                # 1. Toca sirene nativa e notificacao no PC Linux imediatamente
                 trigger_pc_native_alert(title, body, play_sound=cfg["pc_siren_enabled"])
-
-                # 2. Envia push para celular/PC via ntfy (caso configurado)
                 if cfg["ntfy_topic"]:
                     threading.Thread(
                         target=send_ntfy_push,
                         args=(cfg["ntfy_topic"], title, body, "urgent"),
                         daemon=True,
                     ).start()
-
-                # 3. Dispara evento instantaneo via SSE para navegador/celular
                 broadcast_sse(
                     "alert_trigger",
                     {
@@ -1689,7 +1632,7 @@ def run_check_cycle() -> dict:
 
 
 def realtime_engine_loop() -> None:
-    add_log("INFO", f"Motor Tempo Real {APP_VERSION} iniciado (ciclo 1s).")
+    add_log("INFO", f"Motor Tempo Real {APP_VERSION} iniciado.")
     last_cal_check = 0.0
     while True:
         try:
@@ -1702,7 +1645,7 @@ def realtime_engine_loop() -> None:
                 last_cal_check = now_ts
         except Exception as exc:
             add_log("ERROR", f"Erro no motor tempo real: {exc}")
-        check_event.wait(timeout=1.0)
+        check_event.wait(timeout=1.5)
         check_event.clear()
 
 
@@ -1850,7 +1793,7 @@ class AppHandler(BaseHTTPRequestHandler):
             return
 
         if path == "/sw.js":
-            sw = """const CACHE_NAME = 'amz-shell-v8-0';
+            sw = """const CACHE_NAME = 'amz-shell-v8-1';
 self.addEventListener('install', (event) => {
   self.skipWaiting();
   event.waitUntil(
@@ -1940,18 +1883,6 @@ self.addEventListener('notificationclick', (event) => {
             )
             return
 
-        if path == "/api/catalog":
-            self._send_json(
-                200,
-                {
-                    "catalog": [
-                        {"symbol": s, "label": l, "category": c, "source": src_n}
-                        for s, l, c, src_n in DEFAULT_WATCHLIST
-                    ]
-                },
-            )
-            return
-
         if path == "/api/watchlist":
             items = fetch_watchlist_quotes()
             self._send_json(200, {"items": items, "updated_at": local_now_str()})
@@ -1976,7 +1907,6 @@ self.addEventListener('notificationclick', (event) => {
                 conn = get_conn()
                 try:
                     alerts = [dict(r) for r in conn.execute("SELECT symbol, label, source, condition, target_price, mode, cooldown_min, active, notes FROM alerts").fetchall()]
-                    watchlist = [dict(r) for r in conn.execute("SELECT symbol, label, category, source FROM watchlist").fetchall()]
                     news_alerts = [dict(r) for r in conn.execute("SELECT keyword, active, created_at FROM news_alerts").fetchall()]
                 finally:
                     conn.close()
@@ -1987,7 +1917,6 @@ self.addEventListener('notificationclick', (event) => {
                     "exported_at": local_now_str(),
                     "config": cfg,
                     "alerts": alerts,
-                    "watchlist": watchlist,
                     "news_alerts": news_alerts,
                 },
             )
@@ -2092,11 +2021,6 @@ self.addEventListener('notificationclick', (event) => {
                 with db_lock:
                     conn = get_conn()
                     try:
-                        for w in body.get("watchlist", []):
-                            conn.execute(
-                                "INSERT OR IGNORE INTO watchlist (symbol, label, category, source) VALUES (?, ?, ?, ?)",
-                                (w["symbol"], w["label"], w.get("category", "Outros"), w.get("source", "auto")),
-                            )
                         for n in body.get("news_alerts", []):
                             conn.execute(
                                 "INSERT OR IGNORE INTO news_alerts (keyword, active, created_at) VALUES (?, ?, ?)",
@@ -2138,83 +2062,6 @@ self.addEventListener('notificationclick', (event) => {
                 )
             add_log("INFO", f"Teste de sirene executado. ntfy: {ntfy_msg}")
             self._send_json(200, {"ok": True, "ntfy_ok": ntfy_ok, "message": ntfy_msg})
-            return
-
-        if path == "/api/watchlist":
-            symbol = (body.get("symbol") or "").strip().upper()
-            label = (body.get("label") or symbol).strip()
-            category = (body.get("category") or "Outros").strip()
-            source = detect_source(symbol, (body.get("source") or "auto").lower())
-            if not symbol:
-                self._send_json(400, {"error": "Informe o simbolo do ativo."})
-                return
-            with db_lock:
-                conn = get_conn()
-                try:
-                    max_ord = conn.execute("SELECT COALESCE(MAX(sort_order), 0) FROM watchlist").fetchone()[0]
-                    conn.execute(
-                        "INSERT OR IGNORE INTO watchlist (symbol, label, category, source, sort_order, pinned) VALUES (?, ?, ?, ?, ?, 0)",
-                        (symbol, label, category, source, max_ord + 1),
-                    )
-                    conn.commit()
-                finally:
-                    conn.close()
-            add_log("INFO", f"Ativo {symbol} adicionado ao painel.")
-            self._send_json(201, {"ok": True})
-            return
-
-        if path == "/api/watchlist/move":
-            wid = int(body.get("id") or 0)
-            direction = (body.get("direction") or "up").lower()
-            with db_lock:
-                conn = get_conn()
-                try:
-                    rows = conn.execute("SELECT id, sort_order FROM watchlist ORDER BY sort_order ASC, id ASC").fetchall()
-                    idx = next((i for i, r in enumerate(rows) if r["id"] == wid), -1)
-                    if idx != -1:
-                        swap_idx = idx - 1 if direction == "up" else idx + 1
-                        if 0 <= swap_idx < len(rows):
-                            a_id, a_ord = rows[idx]["id"], rows[idx]["sort_order"]
-                            b_id, b_ord = rows[swap_idx]["id"], rows[swap_idx]["sort_order"]
-                            if a_ord == b_ord:
-                                for pos, r in enumerate(rows):
-                                    conn.execute("UPDATE watchlist SET sort_order = ? WHERE id = ?", (pos + 1, r["id"]))
-                                a_ord, b_ord = idx + 1, swap_idx + 1
-                            conn.execute("UPDATE watchlist SET sort_order = ? WHERE id = ?", (b_ord, a_id))
-                            conn.execute("UPDATE watchlist SET sort_order = ? WHERE id = ?", (a_ord, b_id))
-                            conn.commit()
-                finally:
-                    conn.close()
-            self._send_json(200, {"ok": True})
-            return
-
-        if path == "/api/watchlist/pin":
-            wid = int(body.get("id") or 0)
-            pinned = 1 if body.get("pinned") else 0
-            with db_lock:
-                conn = get_conn()
-                try:
-                    conn.execute("UPDATE watchlist SET pinned = ? WHERE id = ?", (pinned, wid))
-                    conn.commit()
-                finally:
-                    conn.close()
-            self._send_json(200, {"ok": True})
-            return
-
-        if path == "/api/watchlist/reset":
-            with db_lock:
-                conn = get_conn()
-                try:
-                    conn.execute("DELETE FROM watchlist")
-                    for idx, (sym, lbl, cat, src_name) in enumerate(DEFAULT_WATCHLIST):
-                        conn.execute(
-                            "INSERT INTO watchlist (symbol, label, category, source, sort_order, pinned) VALUES (?, ?, ?, ?, ?, ?)",
-                            (sym, lbl, cat, src_name, idx + 1, 1 if sym in DEFAULT_PINNED else 0),
-                        )
-                    conn.commit()
-                finally:
-                    conn.close()
-            self._send_json(200, {"ok": True})
             return
 
         if path == "/api/news-alerts":
@@ -2343,19 +2190,6 @@ self.addEventListener('notificationclick', (event) => {
             self._send_json(200, {"ok": True})
             return
 
-        m_watch = re.match(r"^/api/watchlist/(\d+)$", self.path)
-        if m_watch:
-            wid = int(m_watch.group(1))
-            with db_lock:
-                conn = get_conn()
-                try:
-                    conn.execute("DELETE FROM watchlist WHERE id = ?", (wid,))
-                    conn.commit()
-                finally:
-                    conn.close()
-            self._send_json(200, {"ok": True})
-            return
-
         m_news = re.match(r"^/api/news-alerts/(\d+)$", self.path)
         if m_news:
             nid = int(m_news.group(1))
@@ -2389,7 +2223,7 @@ def main() -> None:
     server = QuietThreadingHTTPServer(("0.0.0.0", PORT), AppHandler)
     lan_ip = get_local_ip()
     print("=" * 60)
-    print(f"  ALERTA MERCADO PRO {APP_VERSION} - TERMINAL ONLINE (SSE 1s)")
+    print(f"  ALERTA MERCADO PRO {APP_VERSION} - TERMINAL ONLINE (SSE)")
     print(f"  No PC:       http://localhost:{PORT}")
     print(f"  No Telefone: http://{lan_ip}:{PORT} (mesmo Wi-Fi)")
     print("=" * 60)

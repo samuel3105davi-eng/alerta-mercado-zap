@@ -10,7 +10,7 @@
   <link rel="manifest" href="/manifest.json" />
   <link rel="icon" type="image/svg+xml" href="/icon.svg" />
   <link rel="apple-touch-icon" href="/icon.svg" />
-  <title>Alerta Mercado Pro | Terminal CFD v8.0</title>
+  <title>Alerta Mercado Pro | Terminal CFD v8.1</title>
   <style>
     :root {
       --bg: #0b0e14;
@@ -336,7 +336,7 @@
     <div class="brand">
       <span class="live-dot" id="liveDot"></span>
       <span>ALERTA MERCADO PRO</span>
-      <span class="ver-badge" id="appVersion">v8.0</span>
+      <span class="ver-badge" id="appVersion">v8.1</span>
     </div>
     <div class="topbar-right">
       <span class="time-chip num" id="serverTime">--:--:--</span>
@@ -380,12 +380,8 @@
       <div class="panel">
         <div class="panel-header">
           <div>
-            <h2 class="panel-title">Painel CFD &amp; B3 em Tempo Real (SSE 1s)</h2>
+            <h2 class="panel-title">Painel CFD &amp; B3 em Tempo Real</h2>
             <span class="sym-sub" id="watchUpdated">Conectando stream ao vivo...</span>
-          </div>
-          <div style="display:flex; gap:6px; flex-wrap:wrap;">
-            <button class="sm" id="btnEditPanel" onclick="toggleEditPanel()">&#9881;&#65039; Personalizar</button>
-            <button class="sm" id="btnResetPanel" onclick="resetPanel()" style="display:none;">&#8634; Restaurar Padrao</button>
           </div>
         </div>
 
@@ -421,29 +417,6 @@
         <div class="mobile-watch-list" id="mobileWatchList">
           <div class="sym-sub">Carregando precos ao vivo...</div>
         </div>
-      </div>
-
-      <div class="panel">
-        <div class="panel-header"><h2 class="panel-title">Montar Meu Painel (Catalogo CFD &amp; Simbolos)</h2></div>
-        <p class="sym-sub" style="margin-top:0;">Toque em qualquer ativo abaixo para adicionar ao painel ou digite um simbolo personalizado:</p>
-        <div id="catalogBox" style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px;"></div>
-        <div class="form-grid">
-          <div><label>Simbolo (TradingView, Yahoo ou Binance)</label><input id="newSym" placeholder="Ex: PEPPERSTONE:NAS100, PETR4.SA, XRPUSDT" /></div>
-          <div><label>Nome de Exibicao</label><input id="newLabel" placeholder="Ex: Nasdaq Pepperstone" /></div>
-          <div>
-            <label>Categoria</label>
-            <select id="newCat">
-              <option value="Brasil">Brasil</option>
-              <option value="Juros & VIX">Juros &amp; VIX</option>
-              <option value="Indices">Indices</option>
-              <option value="Forex">Forex</option>
-              <option value="Commodities">Commodities</option>
-              <option value="Cripto">Cripto</option>
-              <option value="Outros">Outros</option>
-            </select>
-          </div>
-        </div>
-        <button class="blue" onclick="addWatchSymbol()">+ Adicionar ao Painel</button>
       </div>
     </section>
 
@@ -592,15 +565,15 @@
         <div class="panel-header"><h2 class="panel-title">Provedor CFD &amp; Motor de Alertas</h2></div>
         <div class="form-grid">
           <div>
-            <label>Corretora CFD (para casar Forex/Indices/Ouro)</label>
+            <label>Provedor Forex CFD</label>
             <select id="cfdProvider">
-              <option value="oanda">OANDA (Padrao CFD)</option>
-              <option value="pepperstone">Pepperstone</option>
-              <option value="capitalcom">Capital.com</option>
+              <option value="oanda">OANDA (CFD)</option>
               <option value="fxcm">FXCM (FX)</option>
+              <option value="capitalcom">Capital.com</option>
+              <option value="pepperstone">Pepperstone</option>
             </select>
           </div>
-          <div><label>Ciclo do Monitor (seg, padrao 1s)</label><input id="intervalSec" type="number" min="1" max="60" value="1" /></div>
+          <div><label>Ciclo do Monitor (seg)</label><input id="intervalSec" type="number" min="1" max="60" value="1" /></div>
           <div><label>Moedas da Agenda (Alto Impacto)</label><input id="calCurrencies" placeholder="USD,EUR,GBP,JPY,BRL" /></div>
           <div><label>Topico Push ntfy.sh (opcional, app fechado)</label><input id="ntfyTopic" placeholder="Ex: mercado-davi-9981" /></div>
         </div>
@@ -617,7 +590,7 @@
           <button class="danger" onclick="stopSiren()">Silenciar</button>
         </div>
         <p class="sym-sub" style="margin-top:10px;">
-          <strong>Dica para som no celular com tela bloqueada/app fechado:</strong> instale o app gratuito <strong>ntfy</strong> no Android/iOS, inscreva-se no mesmo nome de topico digitado acima e pronto — seus alertas tocam no telefone na hora mesmo sem o navegador aberto. No PC Linux, o terminal ja toca a sirene direto nas caixas de som!
+          <strong>Som no celular com tela bloqueada/app fechado:</strong> instale o app gratuito <strong>ntfy</strong> no Android/iOS, inscreva-se no mesmo nome de topico digitado acima e seus alertas tocam na hora mesmo com o navegador fechado. No PC Linux, o terminal ja toca a sirene direto nas caixas de som.
         </p>
       </div>
 
@@ -827,21 +800,6 @@
       return { tickCls, pctCls };
     }
 
-    let editMode = false;
-    let catalogItems = [];
-
-    function toggleEditPanel() {
-      editMode = !editMode;
-      const btn = document.getElementById("btnEditPanel");
-      const rst = document.getElementById("btnResetPanel");
-      if (btn) {
-        btn.classList.toggle("blue", editMode);
-        btn.textContent = editMode ? "Concluir" : "⚙️ Personalizar";
-      }
-      if (rst) rst.style.display = editMode ? "inline-block" : "none";
-      renderWatchlist();
-    }
-
     function renderTickerStrip() {
       const strip = document.getElementById("tickerStrip");
       let cards = watchItems.filter(i => Number(i.pinned) === 1);
@@ -895,15 +853,7 @@
             <td>${chgHtml}</td>
             <td class="hide-sm num sym-sub">${rangeTxt}</td>
             <td>
-              <div style="display:flex; gap:4px; flex-wrap:wrap;">
-                <button class="primary sm" onclick='pickAssetForAlert(${JSON.stringify(item.symbol)}, ${JSON.stringify(item.label)}, ${JSON.stringify(item.source)}, ${item.price})'>+ Alerta</button>
-                ${editMode ? `
-                  <button class="sm" title="Fixar no topo" onclick="togglePinWatch(${item.id}, ${item.pinned ? 0 : 1})">${item.pinned ? "★" : "☆"}</button>
-                  <button class="sm" title="Subir" onclick="moveWatch(${item.id}, 'up')">▲</button>
-                  <button class="sm" title="Descer" onclick="moveWatch(${item.id}, 'down')">▼</button>
-                ` : ""}
-                <button class="danger sm" onclick="removeWatch(${item.id})">x</button>
-              </div>
+              <button class="primary sm" onclick='pickAssetForAlert(${JSON.stringify(item.symbol)}, ${JSON.stringify(item.label)}, ${JSON.stringify(item.source)}, ${item.price})'>+ Alerta</button>
             </td>
           </tr>
         `;
@@ -929,14 +879,7 @@
               </div>
               <div class="m-asset-right">
                 ${chgHtml}
-                <div style="display:flex; gap:4px; align-items:center;">
-                  ${editMode ? `
-                    <button class="sm" onclick="togglePinWatch(${item.id}, ${item.pinned ? 0 : 1})">${item.pinned ? "★" : "☆"}</button>
-                    <button class="sm" onclick="moveWatch(${item.id}, 'up')">▲</button>
-                    <button class="sm" onclick="moveWatch(${item.id}, 'down')">▼</button>
-                    <button class="danger sm" onclick="removeWatch(${item.id})">x</button>
-                  ` : `<button class="primary sm" onclick='pickAssetForAlert(${JSON.stringify(item.symbol)}, ${JSON.stringify(item.label)}, ${JSON.stringify(item.source)}, ${item.price})'>+ Alerta</button>`}
-                </div>
+                <button class="primary sm" onclick='pickAssetForAlert(${JSON.stringify(item.symbol)}, ${JSON.stringify(item.label)}, ${JSON.stringify(item.source)}, ${item.price})'>+ Alerta</button>
               </div>
             </div>
           `;
@@ -1012,11 +955,10 @@
 
     function applyWatchlistPayload(data) {
       watchItems = data.items || [];
-      document.getElementById("watchUpdated").textContent = `Tempo Real (${sseConnected ? "SSE 1s" : "HTTP"}): ${data.updated_at}`;
+      document.getElementById("watchUpdated").textContent = `Tempo Real (${sseConnected ? "SSE" : "HTTP"}): ${data.updated_at}`;
       document.getElementById("serverTime").textContent = (data.updated_at || "").split(" ").pop() || "--:--:--";
       renderTickerStrip();
       renderWatchlist();
-      renderCatalog();
     }
 
     async function loadWatchlist() {
@@ -1059,91 +1001,6 @@
         document.getElementById("calUpdated").textContent = `Atualizado: ${data.updated_at}`;
         renderCalendar();
       } catch (e) { console.error(e); }
-    }
-
-    async function addWatchSymbol() {
-      const symbol = document.getElementById("newSym").value.trim().toUpperCase();
-      const label = document.getElementById("newLabel").value.trim() || symbol;
-      const category = document.getElementById("newCat").value;
-      if (!symbol) { toast("Digite o simbolo."); return; }
-      const res = await fetch("/api/watchlist", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ symbol, label, category })
-      });
-      if (res.ok) {
-        document.getElementById("newSym").value = "";
-        document.getElementById("newLabel").value = "";
-        toast(`${symbol} adicionado!`);
-        loadWatchlist();
-      }
-    }
-
-    async function removeWatch(id) {
-      await fetch(`/api/watchlist/${id}`, { method: "DELETE" });
-      await loadWatchlist();
-      renderCatalog();
-    }
-
-    async function moveWatch(id, direction) {
-      await fetch("/api/watchlist/move", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id, direction })
-      });
-      loadWatchlist();
-    }
-
-    async function togglePinWatch(id, pinned) {
-      await fetch("/api/watchlist/pin", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id, pinned })
-      });
-      loadWatchlist();
-    }
-
-    async function resetPanel() {
-      await fetch("/api/watchlist/reset", { method: "POST" });
-      toast("Painel restaurado para o padrao CFD!");
-      await loadWatchlist();
-      renderCatalog();
-    }
-
-    async function loadCatalog() {
-      try {
-        const res = await fetch("/api/catalog");
-        const data = await res.json();
-        catalogItems = data.catalog || [];
-        renderCatalog();
-      } catch (_) {}
-    }
-
-    function renderCatalog() {
-      const box = document.getElementById("catalogBox");
-      if (!box || !catalogItems.length) return;
-      const activeSet = new Set(watchItems.map(w => w.symbol));
-      box.innerHTML = catalogItems.map(c => {
-        const inPanel = activeSet.has(c.symbol);
-        return `<button class="pill ${inPanel ? "active" : ""}" onclick='quickToggleCatalog(${JSON.stringify(c.symbol)}, ${JSON.stringify(c.label)}, ${JSON.stringify(c.category)})'>${inPanel ? "✓ " : "+ "}${escapeHtml(c.label)}</button>`;
-      }).join("");
-    }
-
-    async function quickToggleCatalog(symbol, label, category) {
-      const existing = watchItems.find(w => w.symbol === symbol);
-      if (existing) {
-        await removeWatch(existing.id);
-        toast(`${label} removido do painel.`);
-      } else {
-        await fetch("/api/watchlist", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ symbol, label, category })
-        });
-        toast(`${label} adicionado ao painel!`);
-        await loadWatchlist();
-        renderCatalog();
-      }
     }
 
     async function addNewsAlert() {
@@ -1208,7 +1065,7 @@
         })
       });
       if (res.ok) {
-        toast("Alerta salvo! Monitorando a cada 1s.");
+        toast("Alerta salvo! Monitorando ao vivo.");
         document.getElementById("targetPrice").value = "";
         document.getElementById("notes").value = "";
         currentSource = "auto";
@@ -1280,7 +1137,7 @@
       try {
         const res = await fetch("/api/status");
         const data = await res.json();
-        document.getElementById("appVersion").textContent = data.version || "v8.0";
+        document.getElementById("appVersion").textContent = data.version || "v8.1";
         document.getElementById("serverTime").textContent = data.server_time;
         document.getElementById("mobileUrl").textContent = data.mobile_url || window.location.origin;
 
@@ -1337,7 +1194,6 @@
     function refreshAll() {
       loadWatchlist();
       loadStatus();
-      setTimeout(loadCatalog, 200);
       setTimeout(() => loadNews(), 400);
       setTimeout(loadCalendar, 750);
     }
@@ -1597,7 +1453,7 @@
       knownTriggers = currentMap;
     }
 
-    // --- STREAM SSE EM TEMPO REAL (1s) ---
+    // --- STREAM SSE EM TEMPO REAL ---
     let evtSource = null;
     function connectStream() {
       if (evtSource) { try { evtSource.close(); } catch (_) {} }
