@@ -10,7 +10,7 @@
   <link rel="manifest" href="/manifest.json" />
   <link rel="icon" type="image/svg+xml" href="/icon.svg" />
   <link rel="apple-touch-icon" href="/icon.svg" />
-  <title>Alerta Mercado Zap | App SaaS v7.1</title>
+  <title>Alerta Mercado Zap | App SaaS v7.3</title>
   <style>
     :root {
       --bg: #0b0e14;
@@ -310,10 +310,33 @@
     .m-asset-name { font-weight: 700; font-size: 0.92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .m-asset-sub { font-size: 0.72rem; color: var(--muted); margin-top: 2px; display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
     .closed-badge { font-size: 0.64rem; padding: 1px 5px; border-radius: 4px; background: rgba(132,142,156,0.18); color: var(--muted); font-weight: 700; }
-    @keyframes flashUp { 0% { color: var(--green); } 100% { color: inherit; } }
-    @keyframes flashDown { 0% { color: var(--red); } 100% { color: inherit; } }
-    .tick-up { animation: flashUp 0.9s ease-out; }
-    .tick-down { animation: flashDown 0.9s ease-out; }
+    @keyframes flashUp {
+      0% { color: #fff; background: rgba(14, 203, 129, 0.38); border-radius: 4px; }
+      100% { color: inherit; background: transparent; }
+    }
+    @keyframes flashDown {
+      0% { color: #fff; background: rgba(246, 70, 93, 0.38); border-radius: 4px; }
+      100% { color: inherit; background: transparent; }
+    }
+    @keyframes pctBlinkUp {
+      0%, 40% { background: #0ecb81; color: #0b0e14; box-shadow: 0 0 10px rgba(14, 203, 129, 0.65); transform: scale(1.06); }
+      100% { transform: scale(1); }
+    }
+    @keyframes pctBlinkDown {
+      0%, 40% { background: #f6465d; color: #fff; box-shadow: 0 0 10px rgba(246, 70, 93, 0.65); transform: scale(1.06); }
+      100% { transform: scale(1); }
+    }
+    .tick-up { animation: flashUp 1.1s ease-out; }
+    .tick-down { animation: flashDown 1.1s ease-out; }
+    .pct-flash-up { animation: pctBlinkUp 1.1s ease-out; }
+    .pct-flash-down { animation: pctBlinkDown 1.1s ease-out; }
+    .siren-banner {
+      display: none; align-items: center; justify-content: space-between; gap: 10px;
+      background: linear-gradient(90deg, rgba(246, 70, 93, 0.35), rgba(240, 185, 11, 0.25));
+      border: 1px solid var(--red); border-radius: 10px; padding: 10px 14px; margin-bottom: 12px;
+      animation: pulse 1s infinite;
+    }
+    .siren-banner.show { display: flex; }
     .m-asset-mid { text-align: right; }
     .m-asset-price { font-weight: 800; font-size: 0.95rem; }
     .m-asset-range { font-size: 0.68rem; color: var(--muted); margin-top: 2px; }
@@ -391,16 +414,23 @@
     <div class="brand">
       <span class="live-dot"></span>
       <span>ALERTA MERCADO ZAP</span>
-      <span class="ver-badge" id="appVersion">v7.1</span>
+      <span class="ver-badge" id="appVersion">v7.3</span>
     </div>
     <div class="topbar-right">
       <span class="time-chip num" id="serverTime">--:--:--</span>
+      <button class="sm" id="btnSirenToggle" onclick="toggleSirenEnabled()" title="Ativar/desativar som de sirene">🔊 Sirene</button>
       <button class="blue sm" onclick="refreshAll()">Atualizar</button>
       <button class="primary sm" onclick="checkNow()">Checar Zap</button>
     </div>
   </header>
 
   <main class="container">
+    <div class="siren-banner" id="sirenBanner">
+      <div style="font-size:0.86rem; font-weight:700; color:#fff;">
+        🚨 <span id="sirenBannerText">ALARME DE PRECO DISPARADO!</span>
+      </div>
+      <button class="danger sm" onclick="stopSiren()">Silenciar Sirene</button>
+    </div>
     <div class="install-banner" id="installBanner">
       <div class="install-banner-text">
         <strong>Instalar App no Celular</strong>
@@ -427,14 +457,22 @@
     <section id="tab-mercado" class="tab-pane active">
       <div class="panel">
         <div class="panel-header">
-          <h2 class="panel-title">Painel de Ativos em Tempo Real</h2>
-          <span class="sym-sub" id="watchUpdated">Carregando cotacoes...</span>
+          <div>
+            <h2 class="panel-title">Painel de Ativos em Tempo Real</h2>
+            <span class="sym-sub" id="watchUpdated">Carregando cotacoes...</span>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="sm" id="btnEditPanel" onclick="toggleEditPanel()">&#9881;&#65039; Personalizar</button>
+            <button class="sm" id="btnResetPanel" onclick="resetPanel()" style="display:none;">&#8634; Restaurar Padrao</button>
+          </div>
         </div>
 
         <div class="filter-bar">
           <button class="pill active" onclick="setCategory('Todos', this)">Todos</button>
+          <button class="pill" onclick="setCategory('Brasil', this)">Brasil</button>
+          <button class="pill" onclick="setCategory('Juros & VIX', this)">Juros &amp; VIX</button>
+          <button class="pill" onclick="setCategory('Indices', this)">Indices</button>
           <button class="pill" onclick="setCategory('Forex', this)">Forex</button>
-          <button class="pill" onclick="setCategory('Macro', this)">Macro</button>
           <button class="pill" onclick="setCategory('Commodities', this)">Commodities</button>
           <button class="pill" onclick="setCategory('Cripto', this)">Cripto</button>
           <div class="search-box">
@@ -464,15 +502,19 @@
       </div>
 
       <div class="panel">
-        <div class="panel-header"><h2 class="panel-title">Adicionar Novo Simbolo ao Painel</h2></div>
+        <div class="panel-header"><h2 class="panel-title">Montar Meu Painel (Catalogo Rapido &amp; Simbolos)</h2></div>
+        <p class="sym-sub" style="margin-top:0;">Toque em qualquer ativo abaixo para adicionar ao painel ou digite um simbolo personalizado:</p>
+        <div id="catalogBox" style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px;"></div>
         <div class="form-grid">
-          <div><label>Simbolo (Yahoo ou Binance)</label><input id="newSym" placeholder="Ex: PETR4.SA, VALE3.SA, XRPUSDT, USDSEK=X" /></div>
-          <div><label>Nome de Exibicao</label><input id="newLabel" placeholder="Ex: Petrobras, USD/SEK" /></div>
+          <div><label>Simbolo (TradingView, Yahoo ou Binance)</label><input id="newSym" placeholder="Ex: BMFBOVESPA:DI1F30, PETR4.SA, XRPUSDT" /></div>
+          <div><label>Nome de Exibicao</label><input id="newLabel" placeholder="Ex: DI1 Jan/30, Petrobras" /></div>
           <div>
             <label>Categoria</label>
             <select id="newCat">
+              <option value="Brasil">Brasil</option>
+              <option value="Juros & VIX">Juros &amp; VIX</option>
+              <option value="Indices">Indices</option>
               <option value="Forex">Forex</option>
-              <option value="Macro">Macro</option>
               <option value="Commodities">Commodities</option>
               <option value="Cripto">Cripto</option>
               <option value="Outros">Outros</option>
@@ -649,7 +691,9 @@
         <p class="sym-sub" style="margin-top:0;">Receba alertas visuais e sonoros direto no celular quando o app estiver aberto ou instalado:</p>
         <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
           <button class="blue sm" onclick="enableBrowserNotifications()">Ativar Notificacoes no Celular</button>
-          <button class="sm" onclick="switchTab('logs')">Ver Logs do Terminal</button>
+          <button class="primary sm" onclick="testSiren()">🚨 Testar Sirene</button>
+          <button class="danger sm" onclick="stopSiren()">Silenciar</button>
+          <button class="sm" onclick="switchTab('logs')">Ver Logs</button>
           <span class="sym-sub" id="notifStatus">Status: verificando...</span>
         </div>
       </div>
@@ -830,27 +874,58 @@
       toast(`Selecionado: ${label} (${symbol})`);
     }
 
+    const prevPrices = {};
+    const prevPcts = {};
+    function getMoveClasses(item) {
+      const pOld = prevPrices[item.symbol];
+      const pctOld = prevPcts[item.symbol];
+      let tickCls = "";
+      let pctCls = "";
+      if (pOld !== undefined && item.price !== null && item.price !== pOld) {
+        tickCls = item.price > pOld ? "tick-up" : "tick-down";
+        pctCls = item.price > pOld ? "pct-flash-up" : "pct-flash-down";
+      } else if (pctOld !== undefined && item.change_pct !== null && item.change_pct !== pctOld) {
+        pctCls = item.change_pct > pctOld ? "pct-flash-up" : "pct-flash-down";
+      }
+      return { tickCls, pctCls };
+    }
+
+    let editMode = false;
+    let catalogItems = [];
+
+    function toggleEditPanel() {
+      editMode = !editMode;
+      const btn = document.getElementById("btnEditPanel");
+      const rst = document.getElementById("btnResetPanel");
+      if (btn) {
+        btn.classList.toggle("blue", editMode);
+        btn.textContent = editMode ? "Concluir" : "⚙️ Personalizar";
+      }
+      if (rst) rst.style.display = editMode ? "inline-block" : "none";
+      renderWatchlist();
+    }
+
     function renderTickerStrip() {
-      const featured = ["EURUSD=X", "DX-Y.NYB", "USDBRL=X", "BTCUSDT", "GC=F"];
       const strip = document.getElementById("tickerStrip");
-      const cards = featured.map(sym => watchItems.find(i => i.symbol === sym)).filter(Boolean);
+      let cards = watchItems.filter(i => Number(i.pinned) === 1);
+      if (!cards.length) cards = watchItems.slice(0, 5);
       if (!cards.length) { strip.innerHTML = ""; return; }
       strip.innerHTML = cards.map(c => {
         const up = (c.change_pct ?? 0) >= 0;
-        const chgTxt = c.change_pct !== null && c.change_pct !== undefined ? `${up ? "+" : ""}${Number(c.change_pct).toFixed(2)}%` : "--";
+        const { tickCls, pctCls } = getMoveClasses(c);
+        const chgTxt = c.change_pct !== null && c.change_pct !== undefined ? `${up ? "▲ +" : "▼ "}${Number(c.change_pct).toFixed(2)}%` : "--";
         return `
           <div class="ticker-card" onclick='pickAssetForAlert(${JSON.stringify(c.symbol)}, ${JSON.stringify(c.label)}, ${JSON.stringify(c.source)}, ${c.price})'>
             <div class="ticker-top">
               <strong>${escapeHtml(c.label)}</strong>
-              <span class="${c.change_pct === null ? "sym-sub" : (up ? "chg-up" : "chg-down")}" style="padding:1px 5px;font-size:0.7rem;">${chgTxt}</span>
+              <span class="${c.change_pct === null ? "sym-sub" : (up ? "chg-up" : "chg-down")} ${pctCls} num" style="padding:1px 6px;font-size:0.7rem;">${chgTxt}</span>
             </div>
-            <div class="ticker-price num">${fmtPrice(c.price)}</div>
+            <div class="ticker-price num ${tickCls}">${fmtPrice(c.price)}</div>
           </div>
         `;
       }).join("");
     }
 
-    const prevPrices = {};
     function renderWatchlist() {
       const q = (document.getElementById("searchInput").value || "").trim().toLowerCase();
       const filtered = watchItems.filter(item => {
@@ -866,15 +941,11 @@
         return;
       }
       tbody.innerHTML = filtered.map(item => {
-        const prevP = prevPrices[item.symbol];
-        let tickCls = "";
-        if (prevP !== undefined && item.price !== null && item.price !== prevP) {
-          tickCls = item.price > prevP ? "tick-up" : "tick-down";
-        }
+        const { tickCls, pctCls } = getMoveClasses(item);
         const hasChg = item.change_pct !== null && item.change_pct !== undefined;
         const up = (item.change_pct || 0) >= 0;
         const chgHtml = hasChg
-          ? `<span class="${up ? "chg-up" : "chg-down"} num">${up ? "+" : ""}${Number(item.change_pct).toFixed(2)}%</span>`
+          ? `<span class="${up ? "chg-up" : "chg-down"} ${pctCls} num">${up ? "▲ +" : "▼ "}${Number(item.change_pct).toFixed(2)}%</span>`
           : `<span class="sym-sub">--</span>`;
         const rangeTxt = (item.low && item.high) ? `${fmtPrice(item.low)} / ${fmtPrice(item.high)}` : "-";
         return `
@@ -887,8 +958,13 @@
             <td>${chgHtml}</td>
             <td class="hide-sm num sym-sub">${rangeTxt}</td>
             <td>
-              <div style="display:flex; gap:5px; flex-wrap:wrap;">
+              <div style="display:flex; gap:4px; flex-wrap:wrap;">
                 <button class="primary sm" onclick='pickAssetForAlert(${JSON.stringify(item.symbol)}, ${JSON.stringify(item.label)}, ${JSON.stringify(item.source)}, ${item.price})'>+ Alerta</button>
+                ${editMode ? `
+                  <button class="sm" title="Fixar no topo" onclick="togglePinWatch(${item.id}, ${item.pinned ? 0 : 1})">${item.pinned ? "★" : "☆"}</button>
+                  <button class="sm" title="Subir" onclick="moveWatch(${item.id}, 'up')">▲</button>
+                  <button class="sm" title="Descer" onclick="moveWatch(${item.id}, 'down')">▼</button>
+                ` : ""}
                 <button class="danger sm" onclick="removeWatch(${item.id})">x</button>
               </div>
             </td>
@@ -897,15 +973,11 @@
       }).join("");
       if (mList) {
         mList.innerHTML = filtered.map(item => {
-          const prevP = prevPrices[item.symbol];
-          let tickCls = "";
-          if (prevP !== undefined && item.price !== null && item.price !== prevP) {
-            tickCls = item.price > prevP ? "tick-up" : "tick-down";
-          }
+          const { tickCls, pctCls } = getMoveClasses(item);
           const hasChg = item.change_pct !== null && item.change_pct !== undefined;
           const up = (item.change_pct || 0) >= 0;
           const chgHtml = hasChg
-            ? `<span class="${up ? "chg-up" : "chg-down"} num">${up ? "+" : ""}${Number(item.change_pct).toFixed(2)}%</span>`
+            ? `<span class="${up ? "chg-up" : "chg-down"} ${pctCls} num">${up ? "▲ +" : "▼ "}${Number(item.change_pct).toFixed(2)}%</span>`
             : `<span class="sym-sub">--</span>`;
           const rangeTxt = (item.low && item.high) ? `${fmtPrice(item.low)} - ${fmtPrice(item.high)}` : "";
           return `
@@ -920,13 +992,23 @@
               </div>
               <div class="m-asset-right">
                 ${chgHtml}
-                <button class="primary sm" onclick='pickAssetForAlert(${JSON.stringify(item.symbol)}, ${JSON.stringify(item.label)}, ${JSON.stringify(item.source)}, ${item.price})'>+ Alerta</button>
+                <div style="display:flex; gap:4px; align-items:center;">
+                  ${editMode ? `
+                    <button class="sm" onclick="togglePinWatch(${item.id}, ${item.pinned ? 0 : 1})">${item.pinned ? "★" : "☆"}</button>
+                    <button class="sm" onclick="moveWatch(${item.id}, 'up')">▲</button>
+                    <button class="sm" onclick="moveWatch(${item.id}, 'down')">▼</button>
+                    <button class="danger sm" onclick="removeWatch(${item.id})">x</button>
+                  ` : `<button class="primary sm" onclick='pickAssetForAlert(${JSON.stringify(item.symbol)}, ${JSON.stringify(item.label)}, ${JSON.stringify(item.source)}, ${item.price})'>+ Alerta</button>`}
+                </div>
               </div>
             </div>
           `;
         }).join("");
       }
-      filtered.forEach(it => { if (it.price !== null && it.price !== undefined) prevPrices[it.symbol] = it.price; });
+      watchItems.forEach(it => {
+        if (it.price !== null && it.price !== undefined) prevPrices[it.symbol] = it.price;
+        if (it.change_pct !== null && it.change_pct !== undefined) prevPcts[it.symbol] = it.change_pct;
+      });
     }
 
     function renderNews() {
@@ -999,6 +1081,7 @@
         document.getElementById("watchUpdated").textContent = `Cotacoes: ${data.updated_at}`;
         renderTickerStrip();
         renderWatchlist();
+        renderCatalog();
       } catch (e) { console.error(e); }
     }
 
@@ -1061,7 +1144,69 @@
 
     async function removeWatch(id) {
       await fetch(`/api/watchlist/${id}`, { method: "DELETE" });
+      await loadWatchlist();
+      renderCatalog();
+    }
+
+    async function moveWatch(id, direction) {
+      await fetch("/api/watchlist/move", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, direction })
+      });
       loadWatchlist();
+    }
+
+    async function togglePinWatch(id, pinned) {
+      await fetch("/api/watchlist/pin", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, pinned })
+      });
+      loadWatchlist();
+    }
+
+    async function resetPanel() {
+      await fetch("/api/watchlist/reset", { method: "POST" });
+      toast("Painel restaurado para o padrao!");
+      await loadWatchlist();
+      renderCatalog();
+    }
+
+    async function loadCatalog() {
+      try {
+        const res = await fetch("/api/catalog");
+        const data = await res.json();
+        catalogItems = data.catalog || [];
+        renderCatalog();
+      } catch (_) {}
+    }
+
+    function renderCatalog() {
+      const box = document.getElementById("catalogBox");
+      if (!box || !catalogItems.length) return;
+      const activeSet = new Set(watchItems.map(w => w.symbol));
+      box.innerHTML = catalogItems.map(c => {
+        const inPanel = activeSet.has(c.symbol);
+        return `<button class="pill ${inPanel ? "active" : ""}" onclick='quickToggleCatalog(${JSON.stringify(c.symbol)}, ${JSON.stringify(c.label)}, ${JSON.stringify(c.category)})'>${inPanel ? "✓ " : "+ "}${escapeHtml(c.label)}</button>`;
+      }).join("");
+    }
+
+    async function quickToggleCatalog(symbol, label, category) {
+      const existing = watchItems.find(w => w.symbol === symbol);
+      if (existing) {
+        await removeWatch(existing.id);
+        toast(`${label} removido do painel.`);
+      } else {
+        await fetch("/api/watchlist", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ symbol, label, category })
+        });
+        toast(`${label} adicionado ao painel!`);
+        await loadWatchlist();
+        renderCatalog();
+      }
     }
 
     async function addNewsAlert() {
@@ -1216,6 +1361,7 @@
 
         const alerts = data.alerts || [];
         document.getElementById("alertCount").textContent = alerts.filter(a => a.active).length;
+        checkTriggeredAlertsForSiren(alerts);
 
         const tbody = document.getElementById("alertsBody");
         if (!alerts.length) {
@@ -1253,8 +1399,9 @@
     function refreshAll() {
       loadWatchlist();
       loadStatus();
-      setTimeout(loadNews, 400);
-      setTimeout(loadCalendar, 800);
+      setTimeout(loadCatalog, 250);
+      setTimeout(loadNews, 450);
+      setTimeout(loadCalendar, 850);
     }
 
     let deferredPrompt = null;
@@ -1402,9 +1549,113 @@
     }
     updateNotifStatus();
 
+    // --- SIRENE SONORA EM TEMPO REAL (WEB AUDIO API) ---
+    let sirenEnabled = localStorage.getItem("amz_siren") !== "0";
+    let audioCtx = null;
+    let sirenTimer = null;
+    let knownTriggers = null;
+
+    function updateSirenButton() {
+      const btn = document.getElementById("btnSirenToggle");
+      if (btn) btn.textContent = sirenEnabled ? "🔊 Sirene" : "🔇 Mudo";
+    }
+
+    function unlockAudio() {
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        if (!audioCtx) audioCtx = new AC();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+      } catch (_) {}
+    }
+    document.addEventListener("pointerdown", unlockAudio, { once: true });
+
+    function toggleSirenEnabled() {
+      unlockAudio();
+      sirenEnabled = !sirenEnabled;
+      localStorage.setItem("amz_siren", sirenEnabled ? "1" : "0");
+      updateSirenButton();
+      if (!sirenEnabled) stopSiren();
+      toast(sirenEnabled ? "Sirene ativada!" : "Sirene silenciada.");
+    }
+
+    function playSirenTone() {
+      unlockAudio();
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(660, now);
+      osc.frequency.linearRampToValueAtTime(980, now + 0.35);
+      osc.frequency.linearRampToValueAtTime(660, now + 0.70);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.exponentialRampToValueAtTime(0.22, now + 0.05);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.72);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.75);
+    }
+
+    function startSiren(msg, repeatCount = 6) {
+      if (!sirenEnabled) return;
+      stopSiren();
+      document.getElementById("sirenBannerText").textContent = msg || "ALARME DISPARADO!";
+      document.getElementById("sirenBanner").classList.add("show");
+      let count = 0;
+      playSirenTone();
+      sirenTimer = setInterval(() => {
+        count++;
+        if (count >= repeatCount) {
+          clearInterval(sirenTimer);
+          sirenTimer = null;
+          return;
+        }
+        playSirenTone();
+      }, 800);
+    }
+
+    function stopSiren() {
+      if (sirenTimer) { clearInterval(sirenTimer); sirenTimer = null; }
+      const b = document.getElementById("sirenBanner");
+      if (b) b.classList.remove("show");
+    }
+
+    function testSiren() {
+      sirenEnabled = true;
+      localStorage.setItem("amz_siren", "1");
+      updateSirenButton();
+      startSiren("TESTE DE SIRENE - ALERTA MERCADO ZAP", 3);
+    }
+
+    function checkTriggeredAlertsForSiren(alerts) {
+      const currentMap = {};
+      alerts.forEach(a => { currentMap[a.id] = a.triggered_at || ""; });
+      if (knownTriggers === null) {
+        knownTriggers = currentMap;
+        return;
+      }
+      for (const a of alerts) {
+        if (a.triggered_at && a.triggered_at !== knownTriggers[a.id]) {
+          startSiren(`ALERTA: ${a.label} ${a.condition} ${fmtPrice(a.target_price)}`, 8);
+          try {
+            if ("Notification" in window && Notification.permission === "granted") {
+              navigator.serviceWorker.getRegistration().then(reg => {
+                if (reg) reg.showNotification("Alerta Mercado Zap", { body: `${a.label} atingiu ${fmtPrice(a.last_price)}!`, icon: "/icon.svg" });
+              });
+            }
+          } catch (_) {}
+          break;
+        }
+      }
+      knownTriggers = currentMap;
+    }
+
+    updateSirenButton();
     refreshAll();
-    setInterval(loadWatchlist, 4000);
-    setInterval(loadStatus, 5000);
+    setInterval(loadWatchlist, 2000);
+    setInterval(loadStatus, 3000);
     setInterval(loadNews, 120000);
     setInterval(loadCalendar, 300000);
   </script>

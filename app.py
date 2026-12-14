@@ -29,7 +29,7 @@ from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-APP_VERSION = "v7.1"
+APP_VERSION = "v7.3"
 BASE_DIR = Path(__file__).resolve().parent
 DB_PATH = Path(os.environ.get("DB_PATH", str(BASE_DIR / "alerts.db")))
 STATIC_DIR = BASE_DIR / "static"
@@ -50,7 +50,7 @@ news_cache: dict = {"ts": 0.0, "items": []}
 cal_cache: dict = {"ts": 0.0, "items": []}
 trans_cache: dict[str, str] = {}
 
-QUOTE_TTL_SEC = 3
+QUOTE_TTL_SEC = 1.5
 NEWS_TTL_SEC = 150
 CAL_TTL_SEC = 600
 
@@ -68,11 +68,30 @@ TV_FOREX_MAP = {
 
 TV_GLOBAL_MAP = {
     "DX-Y.NYB": "TVC:DXY",
+    "^VIX": "TVC:VIX",
+    "US10Y": "TVC:US10Y",
+    "US02Y": "TVC:US02Y",
+    "US30Y": "TVC:US30Y",
+    "ZN=F": "CBOT:ZN1!",
+    "ZB=F": "CBOT:ZB1!",
+    "ZQ=F": "CBOT:ZQ1!",
+    "ZT=F": "CBOT:ZT1!",
     "^BVSP": "BMFBOVESPA:IBOV",
     "WIN=F": "BMFBOVESPA:WIN1!",
+    "DI1F27": "BMFBOVESPA:DI1F27",
+    "DI1F28": "BMFBOVESPA:DI1F28",
+    "DI1F29": "BMFBOVESPA:DI1F29",
     "^GSPC": "CME_MINI:ES1!",
     "ES=F": "CME_MINI:ES1!",
     "NQ=F": "CME_MINI:NQ1!",
+    "RTY=F": "CME_MINI:RTY1!",
+    "YM=F": "CBOT_MINI:YM1!",
+    "^HSI": "TVC:HSI",
+    "CN50": "TVC:CN50",
+    "^N225": "TVC:NI225",
+    "^GDAXI": "TVC:DEU40",
+    "^FTSE": "TVC:UKX",
+    "^STOXX50E": "TVC:SX5E",
     "GC=F": "COMEX:GC1!",
     "BZ=F": "ICEEUR:BRN1!",
     "CL=F": "NYMEX:CL1!",
@@ -80,6 +99,8 @@ TV_GLOBAL_MAP = {
 
 YAHOO_FUTURES_FALLBACK = {
     "^GSPC": "ES=F",
+    "US10Y": "^TNX",
+    "US30Y": "^TYX",
 }
 
 
@@ -109,20 +130,39 @@ def fetch_awesomeapi_usdbrl() -> dict | None:
     return None
 
 DEFAULT_WATCHLIST = [
+    ("USDBRL=X", "USD/BRL", "Brasil", "yahoo"),
+    ("WIN=F", "Mini Indice (WIN)", "Brasil", "yahoo"),
+    ("^BVSP", "Ibovespa (B3)", "Brasil", "yahoo"),
+    ("DI1F27", "DI1 Jan/27 (B3)", "Brasil", "yahoo"),
+    ("DI1F28", "DI1 Jan/28 (B3)", "Brasil", "yahoo"),
+    ("DI1F29", "DI1 Jan/29 (B3)", "Brasil", "yahoo"),
+    ("^VIX", "VIX (Volatilidade)", "Juros & VIX", "yahoo"),
+    ("US10Y", "Juros EUA 10A (US10Y)", "Juros & VIX", "yahoo"),
+    ("US02Y", "Juros EUA 2A (US02Y)", "Juros & VIX", "yahoo"),
+    ("US30Y", "Juros EUA 30A (US30Y)", "Juros & VIX", "yahoo"),
+    ("ZN=F", "T-Note 10A Fut (ZN)", "Juros & VIX", "yahoo"),
+    ("ZB=F", "T-Bond 30A Fut (ZB)", "Juros & VIX", "yahoo"),
+    ("ZQ=F", "Fed Funds Fut (ZQ)", "Juros & VIX", "yahoo"),
+    ("ZT=F", "T-Note 2A Fut (ZT)", "Juros & VIX", "yahoo"),
+    ("DX-Y.NYB", "DXY (Dolar)", "Indices", "yahoo"),
+    ("^GSPC", "S&P 500 Futuro (ES)", "Indices", "yahoo"),
+    ("NQ=F", "Nasdaq 100 Futuro (NQ)", "Indices", "yahoo"),
+    ("RTY=F", "Russell 2000 Fut (RTY)", "Indices", "yahoo"),
+    ("YM=F", "Dow Jones Fut (YM)", "Indices", "yahoo"),
+    ("^HSI", "HK50 (Hang Seng)", "Indices", "yahoo"),
+    ("CN50", "China A50 (CN50)", "Indices", "yahoo"),
+    ("^N225", "Nikkei 225 (JP225)", "Indices", "yahoo"),
+    ("^GDAXI", "DAX 40 (DE40)", "Indices", "yahoo"),
+    ("^FTSE", "FTSE 100 (UK100)", "Indices", "yahoo"),
+    ("^STOXX50E", "Euro Stoxx 50 (EU50)", "Indices", "yahoo"),
+    ("EURUSD=X", "EUR/USD", "Forex", "yahoo"),
+    ("GBPUSD=X", "GBP/USD", "Forex", "yahoo"),
+    ("USDJPY=X", "USD/JPY", "Forex", "yahoo"),
     ("AUDUSD=X", "AUD/USD", "Forex", "yahoo"),
     ("NZDUSD=X", "NZD/USD", "Forex", "yahoo"),
-    ("GBPUSD=X", "GBP/USD", "Forex", "yahoo"),
     ("USDCAD=X", "USD/CAD", "Forex", "yahoo"),
-    ("EURUSD=X", "EUR/USD", "Forex", "yahoo"),
-    ("USDJPY=X", "USD/JPY", "Forex", "yahoo"),
     ("USDCHF=X", "USD/CHF", "Forex", "yahoo"),
     ("USDMXN=X", "USD/MXN", "Forex", "yahoo"),
-    ("USDBRL=X", "USD/BRL", "Forex", "yahoo"),
-    ("DX-Y.NYB", "DXY (Dolar)", "Macro", "yahoo"),
-    ("^BVSP", "Ibovespa (B3)", "Macro", "yahoo"),
-    ("WIN=F", "Mini Indice (WIN)", "Macro", "yahoo"),
-    ("^GSPC", "S&P 500 Futuro", "Macro", "yahoo"),
-    ("NQ=F", "Nasdaq 100 Futuro", "Macro", "yahoo"),
     ("GC=F", "Ouro Futuro", "Commodities", "yahoo"),
     ("BZ=F", "Brent Futuro", "Commodities", "yahoo"),
     ("CL=F", "WTI Futuro", "Commodities", "yahoo"),
@@ -130,6 +170,8 @@ DEFAULT_WATCHLIST = [
     ("ETHUSDT", "Ethereum", "Cripto", "binance"),
     ("SOLUSDT", "Solana", "Cripto", "binance"),
 ]
+
+DEFAULT_PINNED = {"EURUSD=X", "DX-Y.NYB", "USDBRL=X", "^VIX", "BTCUSDT"}
 
 NEWS_FEEDS = [
     {
@@ -359,7 +401,9 @@ def init_db() -> None:
                     symbol TEXT NOT NULL UNIQUE,
                     label TEXT NOT NULL,
                     category TEXT NOT NULL DEFAULT 'Outros',
-                    source TEXT NOT NULL DEFAULT 'auto'
+                    source TEXT NOT NULL DEFAULT 'auto',
+                    sort_order INTEGER NOT NULL DEFAULT 0,
+                    pinned INTEGER NOT NULL DEFAULT 0
                 );
                 CREATE TABLE IF NOT EXISTS news_alerts (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -405,30 +449,36 @@ def init_db() -> None:
                 conn.execute(
                     "INSERT OR IGNORE INTO config (key, value) VALUES (?, ?)", (k, v)
                 )
+            cols_wl = {r["name"] for r in conn.execute("PRAGMA table_info(watchlist)").fetchall()}
+            if "sort_order" not in cols_wl:
+                conn.execute("ALTER TABLE watchlist ADD COLUMN sort_order INTEGER NOT NULL DEFAULT 0")
+            if "pinned" not in cols_wl:
+                conn.execute("ALTER TABLE watchlist ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0")
             count = conn.execute("SELECT COUNT(*) FROM watchlist").fetchone()[0]
             if count == 0:
-                conn.executemany(
-                    "INSERT OR IGNORE INTO watchlist (symbol, label, category, source) VALUES (?, ?, ?, ?)",
-                    DEFAULT_WATCHLIST,
-                )
-            else:
-                conn.execute(
-                    "INSERT OR IGNORE INTO watchlist (symbol, label, category, source) VALUES (?, ?, ?, ?)",
-                    ("WIN=F", "Mini Indice (WIN)", "Macro", "yahoo"),
-                )
-                for sym, lbl in [
-                    ("^BVSP", "Ibovespa (B3)"),
-                    ("^GSPC", "S&P 500 Futuro"),
-                    ("BZ=F", "Brent Futuro"),
-                    ("CL=F", "WTI Futuro"),
-                ]:
+                for idx, (sym, lbl, cat, src_name) in enumerate(DEFAULT_WATCHLIST):
                     conn.execute(
-                        "UPDATE watchlist SET label = ? WHERE symbol = ?", (lbl, sym)
+                        "INSERT OR IGNORE INTO watchlist (symbol, label, category, source, sort_order, pinned) VALUES (?, ?, ?, ?, ?, ?)",
+                        (sym, lbl, cat, src_name, idx + 1, 1 if sym in DEFAULT_PINNED else 0),
                     )
-                conn.execute(
-                    "INSERT OR IGNORE INTO watchlist (symbol, label, category, source) VALUES (?, ?, ?, ?)",
-                    ("NQ=F", "Nasdaq 100 Futuro", "Macro", "yahoo"),
-                )
+            else:
+                # Garante sort_order preenchido e insere novos ativos globais/DI1/Juros se ainda nao existirem
+                conn.execute("UPDATE watchlist SET sort_order = id WHERE sort_order = 0")
+                max_ord = conn.execute("SELECT COALESCE(MAX(sort_order), 0) FROM watchlist").fetchone()[0]
+                for sym, lbl, cat, src_name in DEFAULT_WATCHLIST:
+                    exists = conn.execute("SELECT id FROM watchlist WHERE symbol = ?", (sym,)).fetchone()
+                    if not exists:
+                        max_ord += 1
+                        conn.execute(
+                            "INSERT OR IGNORE INTO watchlist (symbol, label, category, source, sort_order, pinned) VALUES (?, ?, ?, ?, ?, ?)",
+                            (sym, lbl, cat, src_name, max_ord, 1 if sym in DEFAULT_PINNED else 0),
+                        )
+                    else:
+                        conn.execute("UPDATE watchlist SET category = ? WHERE symbol = ? AND category = 'Macro'", (cat, sym))
+                pinned_cnt = conn.execute("SELECT COUNT(*) FROM watchlist WHERE pinned = 1").fetchone()[0]
+                if pinned_cnt == 0:
+                    for ps in DEFAULT_PINNED:
+                        conn.execute("UPDATE watchlist SET pinned = 1 WHERE symbol = ?", (ps,))
             rows_tr = conn.execute("SELECT src, pt FROM translations ORDER BY updated_at DESC LIMIT 2000").fetchall()
             with trans_lock:
                 for r in rows_tr:
@@ -556,7 +606,7 @@ def fetch_tradingview_scan(market: str, tv_to_sym: dict[str, str]) -> dict[str, 
             hi = float(vals[2]) if len(vals) > 2 and vals[2] is not None else None
             lo = float(vals[3]) if len(vals) > 3 and vals[3] is not None else None
             upd_mode = str(vals[4] or "") if len(vals) > 4 else ""
-            is_closed = upd_mode in ("end_of_day", "delayed_streaming") or (orig_sym in ("^BVSP", "WIN=F") and not (9 <= now_brt().hour < 18))
+            is_closed = upd_mode in ("end_of_day", "delayed_streaming") or ((orig_sym in ("^BVSP", "WIN=F") or orig_sym.startswith("DI1")) and not (9 <= now_brt().hour < 18))
             q = {
                 "symbol": orig_sym,
                 "source": "tradingview",
@@ -750,9 +800,10 @@ def fetch_quote(symbol: str, source: str = "auto", use_cache: bool = True) -> di
                 return res[sym]
         except Exception:
             pass
-    elif sym in TV_GLOBAL_MAP:
+    elif sym in TV_GLOBAL_MAP or ":" in sym:
         try:
-            res = fetch_tradingview_scan("global", {TV_GLOBAL_MAP[sym]: sym})
+            tv_tick = TV_GLOBAL_MAP.get(sym, sym)
+            res = fetch_tradingview_scan("global", {tv_tick: sym})
             if sym in res:
                 return res[sym]
         except Exception:
@@ -774,7 +825,7 @@ def refresh_watchlist_cache() -> list[dict]:
             items = [
                 dict(r)
                 for r in conn.execute(
-                    "SELECT id, symbol, label, category, source FROM watchlist ORDER BY id ASC"
+                    "SELECT id, symbol, label, category, source, sort_order, pinned FROM watchlist ORDER BY sort_order ASC, id ASC"
                 ).fetchall()
             ]
         finally:
@@ -791,9 +842,9 @@ def refresh_watchlist_cache() -> list[dict]:
         if i["symbol"].upper() in TV_FOREX_MAP
     }
     tv_global_needed = {
-        TV_GLOBAL_MAP[i["symbol"].upper()]: i["symbol"].upper()
+        (TV_GLOBAL_MAP[i["symbol"].upper()] if i["symbol"].upper() in TV_GLOBAL_MAP else i["symbol"].upper()): i["symbol"].upper()
         for i in items
-        if i["symbol"].upper() in TV_GLOBAL_MAP
+        if i["symbol"].upper() in TV_GLOBAL_MAP or ":" in i["symbol"]
     }
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
@@ -880,7 +931,7 @@ def fetch_watchlist_quotes() -> list[dict]:
             items = [
                 dict(r)
                 for r in conn.execute(
-                    "SELECT id, symbol, label, category, source FROM watchlist ORDER BY id ASC"
+                    "SELECT id, symbol, label, category, source, sort_order, pinned FROM watchlist ORDER BY sort_order ASC, id ASC"
                 ).fetchall()
             ]
         finally:
@@ -1380,7 +1431,7 @@ def watchlist_warmer_loop() -> None:
             refresh_watchlist_cache()
         except Exception:
             pass
-        time.sleep(4)
+        time.sleep(2)
 
 
 def calendar_warmer_loop() -> None:
@@ -1624,6 +1675,15 @@ self.addEventListener('notificationclick', (event) => {
             )
             return
 
+        if path == "/api/catalog":
+            self._send_json(200, {
+                "catalog": [
+                    {"symbol": s, "label": l, "category": c, "source": src_n}
+                    for s, l, c, src_n in DEFAULT_WATCHLIST
+                ]
+            })
+            return
+
         if path == "/api/watchlist":
             items = fetch_watchlist_quotes()
             self._send_json(200, {"items": items, "updated_at": local_now_str()})
@@ -1826,15 +1886,70 @@ self.addEventListener('notificationclick', (event) => {
             with db_lock:
                 conn = get_conn()
                 try:
+                    max_ord = conn.execute("SELECT COALESCE(MAX(sort_order), 0) FROM watchlist").fetchone()[0]
                     conn.execute(
-                        "INSERT OR IGNORE INTO watchlist (symbol, label, category, source) VALUES (?, ?, ?, ?)",
-                        (symbol, label, category, source),
+                        "INSERT OR IGNORE INTO watchlist (symbol, label, category, source, sort_order, pinned) VALUES (?, ?, ?, ?, ?, 0)",
+                        (symbol, label, category, source, max_ord + 1),
                     )
                     conn.commit()
                 finally:
                     conn.close()
             add_log("INFO", f"Ativo {symbol} adicionado ao painel.")
             self._send_json(201, {"ok": True})
+            return
+
+        if path == "/api/watchlist/move":
+            wid = int(body.get("id") or 0)
+            direction = (body.get("direction") or "up").lower()
+            with db_lock:
+                conn = get_conn()
+                try:
+                    rows = conn.execute("SELECT id, sort_order FROM watchlist ORDER BY sort_order ASC, id ASC").fetchall()
+                    idx = next((i for i, r in enumerate(rows) if r["id"] == wid), -1)
+                    if idx != -1:
+                        swap_idx = idx - 1 if direction == "up" else idx + 1
+                        if 0 <= swap_idx < len(rows):
+                            a_id, a_ord = rows[idx]["id"], rows[idx]["sort_order"]
+                            b_id, b_ord = rows[swap_idx]["id"], rows[swap_idx]["sort_order"]
+                            if a_ord == b_ord:
+                                for pos, r in enumerate(rows):
+                                    conn.execute("UPDATE watchlist SET sort_order = ? WHERE id = ?", (pos + 1, r["id"]))
+                                a_ord, b_ord = idx + 1, swap_idx + 1
+                            conn.execute("UPDATE watchlist SET sort_order = ? WHERE id = ?", (b_ord, a_id))
+                            conn.execute("UPDATE watchlist SET sort_order = ? WHERE id = ?", (a_ord, b_id))
+                            conn.commit()
+                finally:
+                    conn.close()
+            self._send_json(200, {"ok": True})
+            return
+
+        if path == "/api/watchlist/pin":
+            wid = int(body.get("id") or 0)
+            pinned = 1 if body.get("pinned") else 0
+            with db_lock:
+                conn = get_conn()
+                try:
+                    conn.execute("UPDATE watchlist SET pinned = ? WHERE id = ?", (pinned, wid))
+                    conn.commit()
+                finally:
+                    conn.close()
+            self._send_json(200, {"ok": True})
+            return
+
+        if path == "/api/watchlist/reset":
+            with db_lock:
+                conn = get_conn()
+                try:
+                    conn.execute("DELETE FROM watchlist")
+                    for idx, (sym, lbl, cat, src_name) in enumerate(DEFAULT_WATCHLIST):
+                        conn.execute(
+                            "INSERT INTO watchlist (symbol, label, category, source, sort_order, pinned) VALUES (?, ?, ?, ?, ?, ?)",
+                            (sym, lbl, cat, src_name, idx + 1, 1 if sym in DEFAULT_PINNED else 0),
+                        )
+                    conn.commit()
+                finally:
+                    conn.close()
+            self._send_json(200, {"ok": True})
             return
 
         if path == "/api/news-alerts":
