@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: alerta-mercado-zap
+    runtime: python
+    plan: free
+    buildCommand: ""
+    startCommand: python3 app.py
+    healthCheckPath: /health
+    envVars:
+      - key: ACCESS_PIN
+        sync: false

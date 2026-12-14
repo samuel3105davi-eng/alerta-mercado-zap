@@ -1,0 +1,3 @@
+alerts.db*
+__pycache__/
+*.pyc

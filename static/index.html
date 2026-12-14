@@ -1,0 +1,1412 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0b0e14" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="MercadoZap" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <link rel="apple-touch-icon" href="/icon.svg" />
+  <title>Alerta Mercado Zap | App SaaS v7.0</title>
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --surface: #131722;
+      --surface-2: #1b2130;
+      --border: #252c3b;
+      --text: #eaecef;
+      --muted: #848e9c;
+      --green: #0ecb81;
+      --green-bg: rgba(14, 203, 129, 0.14);
+      --red: #f6465d;
+      --red-bg: rgba(246, 70, 93, 0.14);
+      --blue: #2962ff;
+      --blue-soft: rgba(41, 98, 255, 0.16);
+      --amber: #f0b90b;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.4;
+      padding-bottom: 72px;
+    }
+    .num {
+      font-variant-numeric: tabular-nums;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(11, 14, 20, 0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 0.98rem; }
+    .ver-badge {
+      font-size: 0.7rem;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--amber);
+    }
+    .live-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--green); box-shadow: 0 0 8px var(--green);
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+    .topbar-right { display: flex; align-items: center; gap: 8px; }
+    .time-chip {
+      font-size: 0.74rem; color: var(--muted); background: var(--surface);
+      border: 1px solid var(--border); padding: 4px 8px; border-radius: 6px;
+    }
+    .container { max-width: 1200px; margin: 0 auto; padding: 12px; }
+    .ticker-strip {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 8px; margin-bottom: 14px;
+    }
+    .ticker-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 8px; padding: 9px 11px; cursor: pointer;
+    }
+    .ticker-card:hover { border-color: var(--blue); }
+    .ticker-top {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 0.74rem; color: var(--muted); margin-bottom: 4px;
+    }
+    .ticker-price { font-size: 1rem; font-weight: 700; }
+    .tabs { display: flex; gap: 6px; margin-bottom: 14px; overflow-x: auto; padding-bottom: 2px; }
+    .tab-btn {
+      background: var(--surface); border: 1px solid var(--border); color: var(--muted);
+      padding: 8px 10px; border-radius: 8px; font-size: 0.81rem; font-weight: 600;
+      cursor: pointer; white-space: nowrap; flex: 1; text-align: center;
+    }
+    .tab-btn.active { background: var(--blue-soft); border-color: var(--blue); color: #fff; }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+    .panel {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px; padding: 14px; margin-bottom: 14px;
+    }
+    .panel-header {
+      display: flex; flex-wrap: wrap; justify-content: space-between;
+      align-items: center; gap: 10px; margin-bottom: 12px;
+    }
+    .panel-title { margin: 0; font-size: 0.98rem; font-weight: 700; }
+    .filter-bar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; align-items: center; }
+    .pill {
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--muted);
+      padding: 5px 11px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; cursor: pointer;
+    }
+    .pill.active { background: var(--amber); border-color: var(--amber); color: #0b0e14; }
+    .search-box { flex: 1; min-width: 170px; }
+    input, select {
+      background: var(--bg); border: 1px solid var(--border); color: var(--text);
+      padding: 9px 10px; border-radius: 7px; font-size: 0.88rem; width: 100%;
+    }
+    input:focus, select:focus { outline: none; border-color: var(--blue); }
+    label { display: block; font-size: 0.76rem; color: var(--muted); margin-bottom: 4px; }
+    .form-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px; margin-bottom: 10px;
+    }
+    button {
+      cursor: pointer; border: 1px solid var(--border); background: var(--surface-2);
+      color: var(--text); padding: 8px 13px; border-radius: 7px; font-size: 0.84rem; font-weight: 600;
+    }
+    button.primary { background: var(--green); border-color: var(--green); color: #0b0e14; }
+    button.blue { background: var(--blue); border-color: var(--blue); color: #fff; }
+    button.danger { background: var(--red-bg); border-color: rgba(246, 70, 93, 0.35); color: var(--red); }
+    button.sm { padding: 5px 10px; font-size: 0.76rem; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); }
+    th { font-size: 0.72rem; text-transform: uppercase; color: var(--muted); letter-spacing: 0.04em; }
+    tr:hover td { background: rgba(255, 255, 255, 0.02); }
+    .chg-up {
+      color: var(--green); background: var(--green-bg); padding: 2px 7px;
+      border-radius: 5px; font-weight: 700; font-size: 0.78rem; display: inline-block;
+    }
+    .chg-down {
+      color: var(--red); background: var(--red-bg); padding: 2px 7px;
+      border-radius: 5px; font-weight: 700; font-size: 0.78rem; display: inline-block;
+    }
+    .sym-sub { font-size: 0.74rem; color: var(--muted); }
+    .status-pill { padding: 3px 8px; border-radius: 999px; font-size: 0.73rem; font-weight: 700; display: inline-block; }
+    .st-active { background: var(--green-bg); color: var(--green); }
+    .st-paused { background: rgba(132, 142, 156, 0.16); color: var(--muted); }
+
+    /* RESUMO DO DIA (estilo referencia) */
+    .resumo-section-title {
+      font-size: 0.84rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      color: #38bdf8;
+      margin: 0 0 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .resumo-card {
+      background: linear-gradient(135deg, rgba(41, 98, 255, 0.13), rgba(14, 203, 129, 0.06));
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 14px;
+    }
+    .resumo-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      cursor: pointer;
+    }
+    .resumo-badges {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .badge-panorama {
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(56, 189, 248, 0.5);
+      color: #38bdf8;
+      background: rgba(56, 189, 248, 0.08);
+    }
+    .badge-novo {
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(246, 70, 93, 0.16);
+      color: #ff6b81;
+      border: 1px solid rgba(246, 70, 93, 0.35);
+    }
+    .resumo-headline {
+      font-size: 0.98rem;
+      font-weight: 600;
+      color: #fff;
+    }
+    .resumo-body {
+      display: none;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+    .resumo-body.open { display: block; }
+    .briefing-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .briefing-chip {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 0.76rem;
+    }
+
+    /* News Wire */
+    .news-row {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 10px; padding: 10px 6px; border-bottom: 1px solid var(--border);
+    }
+    .news-row:last-child { border-bottom: none; }
+    .news-link { color: var(--text); text-decoration: none; font-size: 0.9rem; font-weight: 500; flex: 1; }
+    .news-link:hover { color: var(--blue); }
+    .news-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .src-badge {
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--muted);
+      padding: 2px 7px; border-radius: 5px; font-size: 0.7rem; font-weight: 700;
+    }
+    .pagination {
+      display: flex; justify-content: center; align-items: center;
+      gap: 12px; margin-top: 12px; font-size: 0.82rem; color: var(--muted);
+    }
+    .kw-chip {
+      display: inline-flex; align-items: center; gap: 6px; background: var(--surface-2);
+      border: 1px solid var(--border); padding: 4px 10px; border-radius: 999px;
+      font-size: 0.8rem; margin: 3px;
+    }
+    .kw-chip button { padding: 0 4px; border: none; background: transparent; color: var(--red); font-size: 0.85rem; }
+
+    /* Agenda do Dia */
+    .ev-high { font-weight: 700; color: #fff; }
+    .check-row { display: flex; flex-wrap: wrap; gap: 14px; margin: 8px 0; font-size: 0.84rem; }
+    .check-row label { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--text); cursor: pointer; }
+    .check-row input[type="checkbox"] { width: auto; }
+
+    .mobile-box {
+      background: var(--bg); border: 1px dashed var(--blue); border-radius: 8px;
+      padding: 12px; margin-top: 10px; font-size: 0.84rem;
+    }
+    .mobile-url { font-size: 0.96rem; font-weight: 700; color: var(--amber); word-break: break-all; margin: 6px 0; }
+    .log-list {
+      max-height: 280px; overflow-y: auto; background: var(--bg);
+      border: 1px solid var(--border); border-radius: 7px; padding: 8px 10px; font-size: 0.77rem;
+    }
+    .log-item { padding: 4px 0; border-bottom: 1px solid rgba(37, 44, 59, 0.55); }
+    .log-item:last-child { border-bottom: none; }
+    .lvl-INFO { color: var(--green); }
+    .lvl-WARN { color: var(--amber); }
+    .lvl-ERROR { color: var(--red); }
+
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; background: var(--surface);
+      border-top: 1px solid var(--border); display: flex; z-index: 60;
+    }
+    .bottom-nav button {
+      flex: 1; border: none; border-radius: 0; background: transparent;
+      color: var(--muted); padding: 11px 3px; font-size: 0.72rem;
+    }
+    .bottom-nav button.active { color: var(--amber); border-top: 2px solid var(--amber); }
+    #toast {
+      position: fixed; top: 62px; right: 14px; background: var(--surface-2);
+      border: 1px solid var(--blue); color: #fff; padding: 10px 14px;
+      border-radius: 8px; font-size: 0.84rem; display: none; z-index: 999;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+    .install-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: linear-gradient(135deg, rgba(41, 98, 255, 0.2), rgba(14, 203, 129, 0.14));
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      border-radius: 12px;
+      padding: 10px 14px;
+      margin-bottom: 12px;
+    }
+    .install-banner.show { display: flex; }
+    .install-banner-text { font-size: 0.82rem; line-height: 1.35; }
+    .install-banner-text strong { color: #38bdf8; display: block; font-size: 0.86rem; }
+    .mobile-watch-list { display: none; flex-direction: column; gap: 8px; }
+    .m-asset-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .m-asset-left { min-width: 0; flex: 1; }
+    .m-asset-name { font-weight: 700; font-size: 0.92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .m-asset-sub { font-size: 0.72rem; color: var(--muted); margin-top: 2px; display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+    .closed-badge { font-size: 0.64rem; padding: 1px 5px; border-radius: 4px; background: rgba(132,142,156,0.18); color: var(--muted); font-weight: 700; }
+    @keyframes flashUp { 0% { color: var(--green); } 100% { color: inherit; } }
+    @keyframes flashDown { 0% { color: var(--red); } 100% { color: inherit; } }
+    .tick-up { animation: flashUp 0.9s ease-out; }
+    .tick-down { animation: flashDown 0.9s ease-out; }
+    .m-asset-mid { text-align: right; }
+    .m-asset-price { font-weight: 800; font-size: 0.95rem; }
+    .m-asset-range { font-size: 0.68rem; color: var(--muted); margin-top: 2px; }
+    .m-asset-right { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+    .bottom-nav {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      z-index: 60;
+      background: rgba(15, 20, 30, 0.96);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+    }
+    .bottom-nav button {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 4px 2px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      font-size: 0.68rem;
+      font-weight: 600;
+      border-radius: 8px;
+    }
+    .bottom-nav button svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 2; }
+    .bottom-nav button.active { color: #38bdf8; background: rgba(56, 189, 248, 0.08); }
+    .pin-modal {
+      position: fixed; inset: 0; z-index: 2000;
+      background: rgba(11, 14, 20, 0.96);
+      backdrop-filter: blur(10px);
+      display: none; align-items: center; justify-content: center; padding: 20px;
+    }
+    .pin-modal.show { display: flex; }
+    .pin-card {
+      width: 100%; max-width: 340px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; padding: 20px; text-align: center;
+    }
+    @media (min-width: 820px) {
+      .bottom-nav { display: none; }
+      body { padding-bottom: 24px; }
+    }
+    @media (max-width: 819px) {
+      .tabs { display: none; }
+      body { padding-bottom: 82px; }
+    }
+    @media (max-width: 720px) {
+      .desktop-watch-table { display: none; }
+      .mobile-watch-list { display: flex; }
+      .ticker-strip {
+        display: flex;
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        gap: 8px;
+        padding-bottom: 4px;
+        scrollbar-width: none;
+      }
+      .ticker-strip::-webkit-scrollbar { display: none; }
+      .ticker-card { min-width: 142px; flex: 0 0 auto; scroll-snap-align: start; }
+    }
+    @media (max-width: 600px) {
+      .hide-sm { display: none; }
+      .time-chip { display: none; }
+      .news-row { flex-direction: column; align-items: flex-start; }
+      .brand span:nth-child(2) { font-size: 0.88rem; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="live-dot"></span>
+      <span>ALERTA MERCADO ZAP</span>
+      <span class="ver-badge" id="appVersion">v7.0</span>
+    </div>
+    <div class="topbar-right">
+      <span class="time-chip num" id="serverTime">--:--:--</span>
+      <button class="blue sm" onclick="refreshAll()">Atualizar</button>
+      <button class="primary sm" onclick="checkNow()">Checar Zap</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="install-banner" id="installBanner">
+      <div class="install-banner-text">
+        <strong>Instalar App no Celular</strong>
+        <span id="installBannerSub">Tenha acesso rapido em tela cheia direto da sua tela inicial.</span>
+      </div>
+      <div style="display:flex; gap:6px; flex-shrink:0;">
+        <button class="primary sm" id="btnInstallPwa" onclick="installPwa()">Instalar</button>
+        <button class="sm" onclick="dismissInstallBanner()">&times;</button>
+      </div>
+    </div>
+
+    <section class="ticker-strip" id="tickerStrip"></section>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="mercado" onclick="switchTab('mercado')">Mercado</button>
+      <button class="tab-btn" data-tab="alertas" onclick="switchTab('alertas')">Alertas (<span id="alertCount">0</span>)</button>
+      <button class="tab-btn" data-tab="noticias" onclick="switchTab('noticias')">Noticias & Resumo</button>
+      <button class="tab-btn" data-tab="calendario" onclick="switchTab('calendario')">Agenda do Dia</button>
+      <button class="tab-btn" data-tab="config" onclick="switchTab('config')">Zap & Celular</button>
+      <button class="tab-btn" data-tab="logs" onclick="switchTab('logs')">Logs</button>
+    </div>
+
+    <!-- TAB 1: MERCADO -->
+    <section id="tab-mercado" class="tab-pane active">
+      <div class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title">Painel de Ativos em Tempo Real</h2>
+          <span class="sym-sub" id="watchUpdated">Carregando cotacoes...</span>
+        </div>
+
+        <div class="filter-bar">
+          <button class="pill active" onclick="setCategory('Todos', this)">Todos</button>
+          <button class="pill" onclick="setCategory('Forex', this)">Forex</button>
+          <button class="pill" onclick="setCategory('Macro', this)">Macro</button>
+          <button class="pill" onclick="setCategory('Commodities', this)">Commodities</button>
+          <button class="pill" onclick="setCategory('Cripto', this)">Cripto</button>
+          <div class="search-box">
+            <input id="searchInput" placeholder="Buscar simbolo ou nome..." oninput="renderWatchlist()" />
+          </div>
+        </div>
+
+        <div class="table-wrap desktop-watch-table">
+          <table>
+            <thead>
+              <tr>
+                <th>Ativo</th>
+                <th>Preco Atual</th>
+                <th>Var %</th>
+                <th class="hide-sm">Min / Max Dia</th>
+                <th>Acao</th>
+              </tr>
+            </thead>
+            <tbody id="watchBody">
+              <tr><td colspan="5" class="sym-sub">Carregando precos ao vivo...</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="mobile-watch-list" id="mobileWatchList">
+          <div class="sym-sub">Carregando precos ao vivo...</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header"><h2 class="panel-title">Adicionar Novo Simbolo ao Painel</h2></div>
+        <div class="form-grid">
+          <div><label>Simbolo (Yahoo ou Binance)</label><input id="newSym" placeholder="Ex: PETR4.SA, VALE3.SA, XRPUSDT, USDSEK=X" /></div>
+          <div><label>Nome de Exibicao</label><input id="newLabel" placeholder="Ex: Petrobras, USD/SEK" /></div>
+          <div>
+            <label>Categoria</label>
+            <select id="newCat">
+              <option value="Forex">Forex</option>
+              <option value="Macro">Macro</option>
+              <option value="Commodities">Commodities</option>
+              <option value="Cripto">Cripto</option>
+              <option value="Outros">Outros</option>
+            </select>
+          </div>
+        </div>
+        <button class="blue" onclick="addWatchSymbol()">+ Adicionar ao Painel</button>
+      </div>
+    </section>
+
+    <!-- TAB 2: ALERTAS -->
+    <section id="tab-alertas" class="tab-pane">
+      <div class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title">Definir Alerta de Preco</h2>
+          <span class="sym-sub" id="pricePreview"></span>
+        </div>
+        <div class="form-grid">
+          <div><label>Simbolo do Ativo</label><input id="symbol" placeholder="Ex: EURUSD=X ou BTCUSDT" /></div>
+          <div><label>Nome no Alerta</label><input id="label" placeholder="Ex: EUR/USD" /></div>
+          <div>
+            <label>Condicao</label>
+            <select id="condition">
+              <option value=">=">Acima ou igual (&gt;=)</option>
+              <option value="<=">Abaixo ou igual (&lt;=)</option>
+            </select>
+          </div>
+          <div><label>Preco Alvo</label><input id="targetPrice" type="number" step="any" placeholder="Ex: 1.0850" /></div>
+          <div>
+            <label>Modo de Disparo</label>
+            <select id="mode">
+              <option value="once">Disparo Unico</option>
+              <option value="repeat">Repetir (Cooldown)</option>
+            </select>
+          </div>
+          <div><label>Cooldown (min)</label><input id="cooldownMin" type="number" min="1" value="15" /></div>
+        </div>
+        <div style="margin-bottom:10px;"><label>Observacao (opcional)</label><input id="notes" placeholder="Ex: Resistencia H4 / Compra" /></div>
+        <div style="display:flex; flex-wrap:wrap; gap:8px;">
+          <button onclick="fetchPreview()">Ver Preco Atual</button>
+          <button class="primary" onclick="createAlert()">Salvar Alerta</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header"><h2 class="panel-title">Alertas Configurados</h2></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Ativo</th><th>Alvo</th><th>Ultimo Preco</th><th>Status</th><th>Acoes</th></tr></thead>
+            <tbody id="alertsBody"><tr><td colspan="5" class="sym-sub">Nenhum alerta configurado.</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: NOTICIAS & RESUMO -->
+    <section id="tab-noticias" class="tab-pane">
+      <div class="resumo-section-title">RESUMO DO DIA</div>
+      <div class="resumo-card">
+        <div class="resumo-head" onclick="toggleResumo()">
+          <div>
+            <div class="resumo-badges">
+              <span class="badge-panorama">PANORAMA AO VIVO</span>
+              <span class="sym-sub num" id="resumoDate">--/--/----</span>
+              <span class="badge-novo">&bull; NOVO</span>
+            </div>
+            <div class="resumo-headline" id="briefingLine">Carregando resumo do dia...</div>
+          </div>
+          <span style="color:var(--muted); font-size:1.1rem;" id="resumoArrow">&#9662;</span>
+        </div>
+        <div class="resumo-body" id="resumoBody">
+          <div class="briefing-chips num" id="briefingChips"></div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="sm" onclick="sendBriefing('abertura')">Zap Abertura</button>
+            <button class="sm" onclick="sendBriefing('meio')">Zap Meio Pregao</button>
+            <button class="primary sm" onclick="sendBriefing('fechamento')">Zap Fechamento</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title">Alertas de Noticias no WhatsApp (Palavras-chave)</h2>
+          <button class="blue sm" onclick="checkNewsNow()">Checar Noticias Agora</button>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+          <input id="newsKeyword" style="flex:1; min-width:190px;" placeholder="Ex: Fed, Powell, Selic, Copom, Petroleo, Trump, Bitcoin" />
+          <button class="primary" onclick="addNewsAlert()">+ Vigiar Palavra</button>
+        </div>
+        <div id="newsKeywordsList" class="sym-sub">Nenhuma palavra-chave configurada.</div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title">Feed Traduzido: Reuters, CNBC, InfoMoney, BBC & Al Jazeera</h2>
+          <span class="sym-sub" id="newsUpdated">Carregando...</span>
+        </div>
+        <div class="filter-bar">
+          <button class="pill active" onclick="setNewsCat('Todas', this)">Todas</button>
+          <button class="pill" onclick="setNewsCat('Mercado', this)">Mercado Global</button>
+          <button class="pill" onclick="setNewsCat('Geopolitica', this)">Geopolitica</button>
+          <button class="pill" onclick="setNewsCat('Brasil', this)">Brasil</button>
+          <div class="search-box">
+            <input id="newsSearch" placeholder="Filtrar manchetes..." oninput="newsPage=1; renderNews();" />
+          </div>
+        </div>
+        <div id="newsFeed"><div class="sym-sub">Carregando e traduzindo manchetes...</div></div>
+        <div class="pagination" id="newsPagination"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: AGENDA DO DIA / CALENDARIO ECONOMICO -->
+    <section id="tab-calendario" class="tab-pane">
+      <div class="resumo-section-title">AGENDA DO DIA (HORARIO DE BRASILIA)</div>
+      <div class="panel">
+        <div class="panel-header">
+          <div class="filter-bar" style="margin:0;">
+            <button class="pill active" onclick="setCalScope('today', this)">Hoje</button>
+            <button class="pill" onclick="setCalScope('week', this)">Semana Toda</button>
+            <button class="pill" onclick="setCalImpact('High', this)">So Alto Impacto</button>
+            <button class="pill" onclick="setCalImpact('Todos', this)">Todos Impactos</button>
+          </div>
+          <span class="sym-sub" id="calUpdated">Carregando eventos...</span>
+        </div>
+        <div style="margin-bottom:10px;">
+          <input id="calSearch" placeholder="Filtrar moeda (USD, EUR, CNY) ou evento..." oninput="renderCalendar()" />
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Hora</th>
+                <th>Evento</th>
+                <th>Atual</th>
+                <th>Prev.</th>
+                <th>Ant.</th>
+              </tr>
+            </thead>
+            <tbody id="calBody">
+              <tr><td colspan="5" class="sym-sub">Carregando agenda...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: ZAP & CELULAR -->
+    <section id="tab-config" class="tab-pane">
+      <div class="panel">
+        <div class="panel-header"><h2 class="panel-title">WhatsApp (CallMeBot) & Automacoes</h2></div>
+        <div class="form-grid">
+          <div><label>Seu Numero (DDI + DDD + Numero)</label><input id="phone" placeholder="Ex: 5531999999999" /></div>
+          <div><label>API Key do CallMeBot</label><input id="apikey" placeholder="Ex: 1234567" /></div>
+          <div><label>Intervalo Precos (seg, min 15s)</label><input id="intervalSec" type="number" min="15" max="3600" value="60" /></div>
+          <div><label>Moedas do Calendario no Zap</label><input id="calCurrencies" placeholder="USD,EUR,GBP,JPY,BRL" /></div>
+        </div>
+        <div class="check-row">
+          <label><input type="checkbox" id="briefOpen" /> Zap Abertura (09:05)</label>
+          <label><input type="checkbox" id="briefMid" /> Zap Meio Pregao (13:30)</label>
+          <label><input type="checkbox" id="briefClose" /> Zap Fechamento (18:10)</label>
+          <label><input type="checkbox" id="calHigh" /> Alertar Alto Impacto (15m antes)</label>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:10px;">
+          <button class="primary" onclick="saveConfig()">Salvar Tudo</button>
+          <button class="blue" onclick="testWhatsApp()">Testar Zap</button>
+        </div>
+        <p class="sym-sub" style="margin-top:10px;">
+          Ativacao CallMeBot: pegue o numero do bot em <strong>callmebot.com</strong>, salve nos contatos e envie <code>I allow callmebot to send me messages</code> para receber sua API Key.
+        </p>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header"><h2 class="panel-title">Notificacoes no Navegador / App</h2></div>
+        <p class="sym-sub" style="margin-top:0;">Receba alertas visuais e sonoros direto no celular quando o app estiver aberto ou instalado:</p>
+        <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+          <button class="blue sm" onclick="enableBrowserNotifications()">Ativar Notificacoes no Celular</button>
+          <button class="sm" onclick="switchTab('logs')">Ver Logs do Terminal</button>
+          <span class="sym-sub" id="notifStatus">Status: verificando...</span>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header"><h2 class="panel-title">Backup na Nuvem (Alertas & Config)</h2></div>
+        <p class="sym-sub" style="margin-top:0;">Exporte ou restaure seus alertas, ativos e configuracoes em 1 clique:</p>
+        <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+          <button class="blue sm" onclick="exportBackup()">Baixar Backup (.json)</button>
+          <input type="file" id="backupFileInput" accept=".json" style="flex:1; min-width:170px;" />
+          <button class="primary sm" onclick="importBackup()">Restaurar Backup</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header"><h2 class="panel-title">Atualizacao Facil pelo Celular (.zip)</h2></div>
+        <p class="sym-sub" style="margin-top:0;">Quando sair uma nova versao, baixe o arquivo <code>.zip</code> no celular e envie aqui (seus alertas ficam salvos):</p>
+        <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+          <input type="file" id="zipFileInput" accept=".zip" style="flex:1; min-width:200px;" />
+          <button class="primary" onclick="uploadZipUpdate()">Atualizar App Agora</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header"><h2 class="panel-title">Abrir este App no seu Telefone</h2></div>
+        <p class="sym-sub" style="margin-top:0;">Acesse pelo navegador do celular e toque em <strong>Instalar App / Adicionar a tela inicial</strong>:</p>
+        <div class="mobile-box">
+          <div class="sym-sub">Endereco Atual / Wi-Fi Local:</div>
+          <div class="mobile-url num" id="mobileUrl">Carregando...</div>
+          <button class="sm" onclick="copyMobileUrl()">Copiar Endereco</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 6: LOGS -->
+    <section id="tab-logs" class="tab-pane">
+      <div class="panel">
+        <div class="panel-header"><h2 class="panel-title">Registro do Terminal</h2></div>
+        <div class="log-list num" id="logList">Sem registros ainda.</div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="active" data-tab="mercado" onclick="switchTab('mercado')">
+      <svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8"/><path d="M17 7h4v4"/></svg>
+      <span>Mercado</span>
+    </button>
+    <button data-tab="noticias" onclick="switchTab('noticias')">
+      <svg viewBox="0 0 24 24"><path d="M4 5h16v14H4z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>
+      <span>Noticias</span>
+    </button>
+    <button data-tab="calendario" onclick="switchTab('calendario')">
+      <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+      <span>Agenda</span>
+    </button>
+    <button data-tab="alertas" onclick="switchTab('alertas')">
+      <svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+      <span>Alertas</span>
+    </button>
+    <button data-tab="config" onclick="switchTab('config')">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      <span>Config</span>
+    </button>
+  </nav>
+
+  <div class="pin-modal" id="pinModal">
+    <div class="pin-card">
+      <h3 style="margin:0 0 8px;">Terminal Protegido</h3>
+      <p class="sym-sub" style="margin:0 0 14px;">Digite o PIN de acesso configurado neste servidor SaaS:</p>
+      <input id="pinInput" type="password" inputmode="numeric" placeholder="Digite o PIN..." style="text-align:center; font-size:1.1rem; margin-bottom:10px;" />
+      <button class="primary" style="width:100%;" onclick="submitPin()">Entrar no Terminal</button>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+
+  <script>
+    const FLAGS = {
+      USD: "🇺🇸", EUR: "🇪🇺", GBP: "🇬🇧", JPY: "🇯🇵",
+      CAD: "🇨🇦", AUD: "🇦🇺", NZD: "🇳🇿", CHF: "🇨🇭",
+      CNY: "🇨🇳", BRL: "🇧🇷"
+    };
+    let watchItems = [];
+    let newsItems = [];
+    let calEvents = [];
+    let currentCategory = "Todos";
+    let currentNewsCat = "Todas";
+    let currentCalScope = "today";
+    let currentCalImpact = "Todos";
+    let newsPage = 1;
+    const NEWS_PER_PAGE = 12;
+    let currentSource = "auto";
+    let firstLoad = true;
+
+    function toast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.display = "block";
+      clearTimeout(window._tTimer);
+      window._tTimer = setTimeout(() => { el.style.display = "none"; }, 3200);
+    }
+
+    function fmtPrice(v) {
+      if (v === null || v === undefined || isNaN(v)) return "-";
+      const n = Number(v);
+      if (n >= 1000) return n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      if (n >= 10) return n.toFixed(3);
+      return n.toFixed(5);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function toggleResumo() {
+      const body = document.getElementById("resumoBody");
+      const open = body.classList.toggle("open");
+      document.getElementById("resumoArrow").innerHTML = open ? "&#9652;" : "&#9662;";
+    }
+
+    function switchTab(name) {
+      document.querySelectorAll(".tab-pane").forEach(p => p.classList.remove("active"));
+      document.getElementById("tab-" + name).classList.add("active");
+      document.querySelectorAll("[data-tab]").forEach(b => {
+        b.classList.toggle("active", b.getAttribute("data-tab") === name);
+      });
+      if (name === "noticias" && !newsItems.length) loadNews();
+      if (name === "calendario" && !calEvents.length) loadCalendar();
+    }
+
+    function setCategory(cat, btn) {
+      currentCategory = cat;
+      btn.parentElement.querySelectorAll(".pill").forEach(p => p.classList.remove("active"));
+      btn.classList.add("active");
+      renderWatchlist();
+    }
+
+    function setNewsCat(cat, btn) {
+      currentNewsCat = cat;
+      newsPage = 1;
+      btn.parentElement.querySelectorAll(".pill").forEach(p => p.classList.remove("active"));
+      btn.classList.add("active");
+      renderNews();
+    }
+
+    function setCalScope(scope, btn) {
+      currentCalScope = scope;
+      btn.parentElement.querySelectorAll(".pill").forEach((p, idx) => {
+        if (idx < 2) p.classList.remove("active");
+      });
+      btn.classList.add("active");
+      renderCalendar();
+    }
+
+    function setCalImpact(imp, btn) {
+      currentCalImpact = imp;
+      btn.parentElement.querySelectorAll(".pill").forEach((p, idx) => {
+        if (idx >= 2) p.classList.remove("active");
+      });
+      btn.classList.add("active");
+      renderCalendar();
+    }
+
+    function pickAssetForAlert(symbol, label, source, price) {
+      document.getElementById("symbol").value = symbol;
+      document.getElementById("label").value = label;
+      currentSource = source || "auto";
+      if (price !== null && price !== undefined) {
+        document.getElementById("targetPrice").value = price;
+        document.getElementById("pricePreview").textContent = `Atual: ${fmtPrice(price)}`;
+      }
+      switchTab("alertas");
+      toast(`Selecionado: ${label} (${symbol})`);
+    }
+
+    function renderTickerStrip() {
+      const featured = ["EURUSD=X", "DX-Y.NYB", "USDBRL=X", "BTCUSDT", "GC=F"];
+      const strip = document.getElementById("tickerStrip");
+      const cards = featured.map(sym => watchItems.find(i => i.symbol === sym)).filter(Boolean);
+      if (!cards.length) { strip.innerHTML = ""; return; }
+      strip.innerHTML = cards.map(c => {
+        const up = (c.change_pct ?? 0) >= 0;
+        const chgTxt = c.change_pct !== null && c.change_pct !== undefined ? `${up ? "+" : ""}${Number(c.change_pct).toFixed(2)}%` : "--";
+        return `
+          <div class="ticker-card" onclick='pickAssetForAlert(${JSON.stringify(c.symbol)}, ${JSON.stringify(c.label)}, ${JSON.stringify(c.source)}, ${c.price})'>
+            <div class="ticker-top">
+              <strong>${escapeHtml(c.label)}</strong>
+              <span class="${c.change_pct === null ? "sym-sub" : (up ? "chg-up" : "chg-down")}" style="padding:1px 5px;font-size:0.7rem;">${chgTxt}</span>
+            </div>
+            <div class="ticker-price num">${fmtPrice(c.price)}</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    const prevPrices = {};
+    function renderWatchlist() {
+      const q = (document.getElementById("searchInput").value || "").trim().toLowerCase();
+      const filtered = watchItems.filter(item => {
+        const matchCat = currentCategory === "Todos" || item.category === currentCategory;
+        const matchQ = !q || item.symbol.toLowerCase().includes(q) || item.label.toLowerCase().includes(q);
+        return matchCat && matchQ;
+      });
+      const tbody = document.getElementById("watchBody");
+      const mList = document.getElementById("mobileWatchList");
+      if (!filtered.length) {
+        tbody.innerHTML = '<tr><td colspan="5" class="sym-sub">Nenhum ativo encontrado.</td></tr>';
+        if (mList) mList.innerHTML = '<div class="sym-sub">Nenhum ativo encontrado.</div>';
+        return;
+      }
+      tbody.innerHTML = filtered.map(item => {
+        const prevP = prevPrices[item.symbol];
+        let tickCls = "";
+        if (prevP !== undefined && item.price !== null && item.price !== prevP) {
+          tickCls = item.price > prevP ? "tick-up" : "tick-down";
+        }
+        const hasChg = item.change_pct !== null && item.change_pct !== undefined;
+        const up = (item.change_pct || 0) >= 0;
+        const chgHtml = hasChg
+          ? `<span class="${up ? "chg-up" : "chg-down"} num">${up ? "+" : ""}${Number(item.change_pct).toFixed(2)}%</span>`
+          : `<span class="sym-sub">--</span>`;
+        const rangeTxt = (item.low && item.high) ? `${fmtPrice(item.low)} / ${fmtPrice(item.high)}` : "-";
+        return `
+          <tr>
+            <td>
+              <strong>${escapeHtml(item.label)}</strong> ${item.market_closed ? '<span class="closed-badge">Fechado</span>' : ''}
+              <div class="sym-sub">${escapeHtml(item.symbol)} &middot; ${escapeHtml(item.category)}</div>
+            </td>
+            <td class="num ${tickCls}" style="font-weight:700;">${fmtPrice(item.price)}</td>
+            <td>${chgHtml}</td>
+            <td class="hide-sm num sym-sub">${rangeTxt}</td>
+            <td>
+              <div style="display:flex; gap:5px; flex-wrap:wrap;">
+                <button class="primary sm" onclick='pickAssetForAlert(${JSON.stringify(item.symbol)}, ${JSON.stringify(item.label)}, ${JSON.stringify(item.source)}, ${item.price})'>+ Alerta</button>
+                <button class="danger sm" onclick="removeWatch(${item.id})">x</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join("");
+      if (mList) {
+        mList.innerHTML = filtered.map(item => {
+          const prevP = prevPrices[item.symbol];
+          let tickCls = "";
+          if (prevP !== undefined && item.price !== null && item.price !== prevP) {
+            tickCls = item.price > prevP ? "tick-up" : "tick-down";
+          }
+          const hasChg = item.change_pct !== null && item.change_pct !== undefined;
+          const up = (item.change_pct || 0) >= 0;
+          const chgHtml = hasChg
+            ? `<span class="${up ? "chg-up" : "chg-down"} num">${up ? "+" : ""}${Number(item.change_pct).toFixed(2)}%</span>`
+            : `<span class="sym-sub">--</span>`;
+          const rangeTxt = (item.low && item.high) ? `${fmtPrice(item.low)} - ${fmtPrice(item.high)}` : "";
+          return `
+            <div class="m-asset-card">
+              <div class="m-asset-left">
+                <div class="m-asset-name">${escapeHtml(item.label)}</div>
+                <div class="m-asset-sub">${escapeHtml(item.symbol)} &middot; ${escapeHtml(item.category)}${item.market_closed ? ' <span class="closed-badge">Fechado</span>' : ''}</div>
+              </div>
+              <div class="m-asset-mid">
+                <div class="m-asset-price num ${tickCls}">${fmtPrice(item.price)}</div>
+                ${rangeTxt ? `<div class="m-asset-range num">${rangeTxt}</div>` : ""}
+              </div>
+              <div class="m-asset-right">
+                ${chgHtml}
+                <button class="primary sm" onclick='pickAssetForAlert(${JSON.stringify(item.symbol)}, ${JSON.stringify(item.label)}, ${JSON.stringify(item.source)}, ${item.price})'>+ Alerta</button>
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+      filtered.forEach(it => { if (it.price !== null && it.price !== undefined) prevPrices[it.symbol] = it.price; });
+    }
+
+    function renderNews() {
+      const q = (document.getElementById("newsSearch").value || "").trim().toLowerCase();
+      const filtered = newsItems.filter(n => {
+        const matchCat = currentNewsCat === "Todas" || n.category === currentNewsCat;
+        const matchQ = !q || n.title.toLowerCase().includes(q) || n.source.toLowerCase().includes(q);
+        return matchCat && matchQ;
+      });
+      const totalPages = Math.max(1, Math.ceil(filtered.length / NEWS_PER_PAGE));
+      if (newsPage > totalPages) newsPage = totalPages;
+      const slice = filtered.slice((newsPage - 1) * NEWS_PER_PAGE, newsPage * NEWS_PER_PAGE);
+
+      const box = document.getElementById("newsFeed");
+      if (!slice.length) {
+        box.innerHTML = '<div class="sym-sub">Nenhuma manchete encontrada.</div>';
+      } else {
+        box.innerHTML = slice.map(n => `
+          <div class="news-row">
+            <a class="news-link" href="${escapeHtml(n.link)}" target="_blank" rel="noopener noreferrer">${escapeHtml(n.title)}</a>
+            <div class="news-right">
+              <span class="src-badge">${escapeHtml(n.source)}</span>
+              <span class="sym-sub num">${escapeHtml(n.time_hm || n.published)}</span>
+            </div>
+          </div>
+        `).join("");
+      }
+
+      document.getElementById("newsPagination").innerHTML = `
+        <button class="sm" ${newsPage <= 1 ? "disabled" : ""} onclick="newsPage--; renderNews();">&lsaquo; Anterior</button>
+        <span>Pagina ${newsPage} de ${totalPages}</span>
+        <button class="sm" ${newsPage >= totalPages ? "disabled" : ""} onclick="newsPage++; renderNews();">Proxima &rsaquo;</button>
+      `;
+    }
+
+    function renderCalendar() {
+      const q = (document.getElementById("calSearch").value || "").trim().toLowerCase();
+      const filtered = calEvents.filter(e => {
+        const matchScope = currentCalScope === "week" || e.is_today;
+        const matchImp = currentCalImpact === "Todos" || e.impact === currentCalImpact;
+        const matchQ = !q || e.country.toLowerCase().includes(q) || e.title.toLowerCase().includes(q);
+        return matchScope && matchImp && matchQ;
+      });
+      const tbody = document.getElementById("calBody");
+      if (!filtered.length) {
+        tbody.innerHTML = '<tr><td colspan="5" class="sym-sub">Nenhum evento encontrado para este filtro.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = filtered.map(e => {
+        const flag = FLAGS[e.country] || "🌐";
+        const timeTxt = currentCalScope === "today" ? e.time_hm : e.time_brt;
+        const titleCls = e.impact === "High" ? "ev-high" : "";
+        return `
+          <tr>
+            <td class="num sym-sub">${escapeHtml(timeTxt)}</td>
+            <td class="${titleCls}">${flag} ${escapeHtml(e.title)}</td>
+            <td class="num">${escapeHtml(e.actual || "-")}</td>
+            <td class="num">${escapeHtml(e.forecast)}</td>
+            <td class="num sym-sub">${escapeHtml(e.previous)}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    async function loadWatchlist() {
+      try {
+        const res = await fetch("/api/watchlist");
+        const data = await res.json();
+        watchItems = data.items || [];
+        document.getElementById("watchUpdated").textContent = `Cotacoes: ${data.updated_at}`;
+        renderTickerStrip();
+        renderWatchlist();
+      } catch (e) { console.error(e); }
+    }
+
+    async function loadNews() {
+      try {
+        const res = await fetch("/api/news");
+        const data = await res.json();
+        newsItems = data.items || [];
+        document.getElementById("newsUpdated").textContent = `Atualizado: ${data.updated_at}`;
+        if (data.briefing) {
+          document.getElementById("resumoDate").textContent = data.briefing.date_str || "";
+          document.getElementById("briefingLine").textContent = data.briefing.summary_line;
+          document.getElementById("briefingChips").innerHTML = (data.briefing.tickers || [])
+            .map(t => `<span class="briefing-chip">${escapeHtml(t)}</span>`)
+            .join("");
+        }
+        renderNews();
+      } catch (e) { console.error(e); }
+    }
+
+    async function loadCalendar() {
+      try {
+        const res = await fetch("/api/calendar");
+        const data = await res.json();
+        calEvents = data.events || [];
+        document.getElementById("calUpdated").textContent = `Atualizado: ${data.updated_at}`;
+        renderCalendar();
+      } catch (e) { console.error(e); }
+    }
+
+    async function sendBriefing(kind) {
+      toast("Gerando e enviando resumo no WhatsApp...");
+      const res = await fetch("/api/send-briefing", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ kind })
+      });
+      const data = await res.json();
+      toast(data.ok ? "Resumo enviado no WhatsApp!" : ("Erro: " + data.message));
+      loadStatus();
+    }
+
+    async function addWatchSymbol() {
+      const symbol = document.getElementById("newSym").value.trim().toUpperCase();
+      const label = document.getElementById("newLabel").value.trim() || symbol;
+      const category = document.getElementById("newCat").value;
+      if (!symbol) { toast("Digite o simbolo."); return; }
+      const res = await fetch("/api/watchlist", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ symbol, label, category })
+      });
+      if (res.ok) {
+        document.getElementById("newSym").value = "";
+        document.getElementById("newLabel").value = "";
+        toast(`${symbol} adicionado!`);
+        loadWatchlist();
+      }
+    }
+
+    async function removeWatch(id) {
+      await fetch(`/api/watchlist/${id}`, { method: "DELETE" });
+      loadWatchlist();
+    }
+
+    async function addNewsAlert() {
+      const keyword = document.getElementById("newsKeyword").value.trim();
+      if (keyword.length < 2) { toast("Digite uma palavra-chave."); return; }
+      const res = await fetch("/api/news-alerts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ keyword })
+      });
+      if (res.ok) {
+        document.getElementById("newsKeyword").value = "";
+        toast(`Vigiando "${keyword}"!`);
+        loadStatus();
+      }
+    }
+
+    async function removeNewsAlert(id) {
+      await fetch(`/api/news-alerts/${id}`, { method: "DELETE" });
+      loadStatus();
+    }
+
+    async function checkNewsNow() {
+      toast("Verificando manchetes...");
+      const res = await fetch("/api/news-check-now", { method: "POST" });
+      const data = await res.json();
+      toast(`Manchetes: ${data.checked} | Zaps: ${data.sent}`);
+      loadNews();
+      loadStatus();
+    }
+
+    async function fetchPreview() {
+      const sym = document.getElementById("symbol").value.trim();
+      const box = document.getElementById("pricePreview");
+      if (!sym) { box.textContent = ""; return; }
+      box.textContent = "Consultando...";
+      try {
+        const res = await fetch(`/api/price?symbol=${encodeURIComponent(sym)}&source=${encodeURIComponent(currentSource)}`);
+        const data = await res.json();
+        if (!res.ok) { box.textContent = data.error || "Erro"; return; }
+        box.textContent = `Atual (${data.source}): ${fmtPrice(data.price)}`;
+        if (!document.getElementById("targetPrice").value) document.getElementById("targetPrice").value = data.price;
+      } catch { box.textContent = "Erro de rede."; }
+    }
+
+    async function createAlert() {
+      const symbol = document.getElementById("symbol").value.trim();
+      const label = document.getElementById("label").value.trim() || symbol;
+      const target_price = document.getElementById("targetPrice").value;
+      if (!symbol || !target_price) { toast("Preencha o simbolo e o preco alvo."); return; }
+      const res = await fetch("/api/alerts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          symbol, label, source: currentSource,
+          condition: document.getElementById("condition").value,
+          target_price: Number(target_price),
+          mode: document.getElementById("mode").value,
+          cooldown_min: Number(document.getElementById("cooldownMin").value || 15),
+          notes: document.getElementById("notes").value.trim()
+        })
+      });
+      if (res.ok) {
+        toast("Alerta salvo!");
+        document.getElementById("targetPrice").value = "";
+        document.getElementById("notes").value = "";
+        currentSource = "auto";
+        loadStatus();
+      }
+    }
+
+    async function toggleAlert(id, active) {
+      await fetch(`/api/alerts/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ active })
+      });
+      loadStatus();
+    }
+
+    async function deleteAlert(id) {
+      await fetch(`/api/alerts/${id}`, { method: "DELETE" });
+      loadStatus();
+    }
+
+    async function saveConfig() {
+      const res = await fetch("/api/config", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          phone: document.getElementById("phone").value,
+          apikey: document.getElementById("apikey").value,
+          interval_sec: Number(document.getElementById("intervalSec").value || 60),
+          cal_currencies: document.getElementById("calCurrencies").value,
+          briefing_open: document.getElementById("briefOpen").checked,
+          briefing_mid: document.getElementById("briefMid").checked,
+          briefing_close: document.getElementById("briefClose").checked,
+          cal_alert_high: document.getElementById("calHigh").checked
+        })
+      });
+      toast(res.ok ? "Configuracoes salvas!" : "Erro ao salvar.");
+      loadStatus();
+    }
+
+    async function testWhatsApp() {
+      toast("Enviando teste no WhatsApp...");
+      const res = await fetch("/api/test-whatsapp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          phone: document.getElementById("phone").value,
+          apikey: document.getElementById("apikey").value
+        })
+      });
+      const data = await res.json();
+      toast(data.ok ? "Zap de teste enviado!" : ("Erro: " + data.message));
+      loadStatus();
+    }
+
+    async function checkNow() {
+      toast("Checando alertas...");
+      const res = await fetch("/api/check-now", { method: "POST" });
+      const data = await res.json();
+      toast(`Precos: ${data.checked} | Disparos: ${data.triggered} | Calendario: ${data.cal_sent || 0}`);
+      loadStatus();
+    }
+
+    function copyMobileUrl() {
+      navigator.clipboard?.writeText(document.getElementById("mobileUrl").textContent);
+      toast("Endereco copiado!");
+    }
+
+    async function loadStatus() {
+      try {
+        const res = await fetch("/api/status");
+        const data = await res.json();
+        document.getElementById("appVersion").textContent = data.version || "v5.2";
+        document.getElementById("serverTime").textContent = data.server_time;
+        document.getElementById("mobileUrl").textContent = data.mobile_url || window.location.origin;
+
+        if (firstLoad) {
+          document.getElementById("phone").value = data.config.phone || "";
+          document.getElementById("apikey").value = data.config.apikey || "";
+          document.getElementById("intervalSec").value = data.config.interval_sec || 60;
+          document.getElementById("calCurrencies").value = data.config.cal_currencies || "USD,EUR,GBP,JPY,BRL";
+          document.getElementById("briefOpen").checked = !!data.config.briefing_open;
+          document.getElementById("briefMid").checked = !!data.config.briefing_mid;
+          document.getElementById("briefClose").checked = !!data.config.briefing_close;
+          document.getElementById("calHigh").checked = !!data.config.cal_alert_high;
+          firstLoad = false;
+        }
+
+        const alerts = data.alerts || [];
+        document.getElementById("alertCount").textContent = alerts.filter(a => a.active).length;
+
+        const tbody = document.getElementById("alertsBody");
+        if (!alerts.length) {
+          tbody.innerHTML = '<tr><td colspan="5" class="sym-sub">Nenhum alerta configurado.</td></tr>';
+        } else {
+          tbody.innerHTML = alerts.map(a => `
+            <tr>
+              <td><strong>${escapeHtml(a.label)}</strong><div class="sym-sub">${escapeHtml(a.symbol)}</div></td>
+              <td class="num">${escapeHtml(a.condition)} <strong>${fmtPrice(a.target_price)}</strong>${a.notes ? `<div class="sym-sub">${escapeHtml(a.notes)}</div>` : ""}</td>
+              <td class="num">${fmtPrice(a.last_price)}<div class="sym-sub">${a.last_checked || ""}</div></td>
+              <td><span class="status-pill ${a.active ? "st-active" : "st-paused"}">${a.active ? "Ativo" : (a.triggered_at ? "Disparado" : "Pausado")}</span></td>
+              <td>
+                <div style="display:flex; gap:5px; flex-wrap:wrap;">
+                  <button class="sm" onclick="toggleAlert(${a.id}, ${a.active ? "false" : "true"})">${a.active ? "Pausar" : "Ativar"}</button>
+                  <button class="danger sm" onclick="deleteAlert(${a.id})">Excluir</button>
+                </div>
+              </td>
+            </tr>
+          `).join("");
+        }
+
+        const kwBox = document.getElementById("newsKeywordsList");
+        const kws = data.news_alerts || [];
+        kwBox.innerHTML = !kws.length
+          ? '<span class="sym-sub">Nenhuma palavra-chave configurada.</span>'
+          : kws.map(k => `<span class="kw-chip">${escapeHtml(k.keyword)} <button onclick="removeNewsAlert(${k.id})">&times;</button></span>`).join("");
+
+        const logList = document.getElementById("logList");
+        logList.innerHTML = !data.logs.length
+          ? "Sem registros ainda."
+          : data.logs.map(l => `<div class="log-item"><span style="color:var(--muted)">[${escapeHtml(l.created_at)}]</span> <strong class="lvl-${escapeHtml(l.level)}">${escapeHtml(l.level)}</strong> ${escapeHtml(l.message)}</div>`).join("");
+      } catch (e) { console.error(e); }
+    }
+
+    function refreshAll() {
+      loadWatchlist();
+      loadStatus();
+      setTimeout(loadNews, 400);
+      setTimeout(loadCalendar, 800);
+    }
+
+    let deferredPrompt = null;
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      if (!localStorage.getItem("amz_hide_install")) {
+        document.getElementById("installBanner").classList.add("show");
+      }
+    });
+
+    function dismissInstallBanner() {
+      localStorage.setItem("amz_hide_install", "1");
+      document.getElementById("installBanner").classList.remove("show");
+    }
+
+    async function installPwa() {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        const choice = await deferredPrompt.userChoice;
+        deferredPrompt = null;
+        document.getElementById("installBanner").classList.remove("show");
+        if (choice.outcome === "accepted") toast("App instalado na tela inicial!");
+      } else {
+        toast("No menu do navegador, toque em 'Adicionar a tela inicial'.");
+      }
+    }
+
+    function updateNotifStatus() {
+      const el = document.getElementById("notifStatus");
+      if (!el) return;
+      if (!("Notification" in window)) {
+        el.textContent = "Status: navegador nao suporta push local.";
+        return;
+      }
+      const map = { granted: "Ativadas", denied: "Bloqueadas no navegador", default: "Pendente" };
+      el.textContent = "Status: " + (map[Notification.permission] || Notification.permission);
+    }
+
+    async function enableBrowserNotifications() {
+      if (!("Notification" in window)) {
+        toast("Seu navegador nao suporta notificacoes locais.");
+        return;
+      }
+      const perm = await Notification.requestPermission();
+      updateNotifStatus();
+      if (perm === "granted") {
+        toast("Notificacoes ativadas no celular!");
+        try {
+          const reg = await navigator.serviceWorker.getRegistration();
+          if (reg) reg.showNotification("Alerta Mercado Zap", { body: "Notificacoes ativadas com sucesso!", icon: "/icon.svg" });
+        } catch (_) {}
+      } else {
+        toast("Permissao de notificacao negada.");
+      }
+    }
+
+    async function exportBackup() {
+      try {
+        const res = await fetch("/api/backup");
+        if (!res.ok) { toast("Erro ao gerar backup"); return; }
+        const data = await res.json();
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "alerta_mercado_zap_backup.json";
+        a.click();
+        toast("Backup baixado!");
+      } catch (e) { toast("Falha ao baixar backup."); }
+    }
+
+    async function importBackup() {
+      const inp = document.getElementById("backupFileInput");
+      const file = inp && inp.files && inp.files[0];
+      if (!file) { toast("Selecione um arquivo .json primeiro."); return; }
+      try {
+        const txt = await file.text();
+        const res = await fetch("/api/restore", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: txt
+        });
+        const data = await res.json();
+        if (!res.ok) { toast(data.error || "Erro ao restaurar"); return; }
+        toast("Backup restaurado!");
+        firstLoad = true;
+        refreshAll();
+      } catch (e) { toast("Arquivo de backup invalido."); }
+    }
+
+    async function uploadZipUpdate() {
+      const inp = document.getElementById("zipFileInput");
+      const file = inp && inp.files && inp.files[0];
+      if (!file) { toast("Selecione o arquivo .zip primeiro."); return; }
+      toast("Enviando atualizacao...");
+      try {
+        const res = await fetch("/api/update-zip", {
+          method: "POST",
+          headers: { "Content-Type": "application/zip" },
+          body: file
+        });
+        const data = await res.json();
+        if (!res.ok) { toast(data.error || "Erro ao atualizar"); return; }
+        toast("Atualizado! Recarregando app...");
+        setTimeout(() => window.location.reload(), 2200);
+      } catch (e) {
+        toast("Falha no envio do zip.");
+      }
+    }
+
+    async function submitPin() {
+      const pin = (document.getElementById("pinInput").value || "").trim();
+      if (!pin) return;
+      const res = await fetch("/api/auth", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pin })
+      });
+      if (res.ok) {
+        document.getElementById("pinModal").classList.remove("show");
+        refreshAll();
+      } else {
+        toast("PIN incorreto.");
+      }
+    }
+
+    const _origFetch = window.fetch.bind(window);
+    window.fetch = async (input, init) => {
+      const r = await _origFetch(input, init);
+      if (r.status === 401) {
+        document.getElementById("pinModal").classList.add("show");
+      }
+      return r;
+    };
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js").catch(() => {});
+    }
+    const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone;
+    if (isIos && !isStandalone && !localStorage.getItem("amz_hide_install")) {
+      document.getElementById("installBannerSub").textContent = "No Safari: toque em Compartilhar e depois em 'Adicionar a Tela de Inicio'.";
+      document.getElementById("btnInstallPwa").style.display = "none";
+      document.getElementById("installBanner").classList.add("show");
+    }
+    updateNotifStatus();
+
+    refreshAll();
+    setInterval(loadWatchlist, 4000);
+    setInterval(loadStatus, 5000);
+    setInterval(loadNews, 120000);
+    setInterval(loadCalendar, 300000);
+  </script>
+</body>
+</html>
