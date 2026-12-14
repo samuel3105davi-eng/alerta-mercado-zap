@@ -29,7 +29,7 @@ from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-APP_VERSION = "v7.0"
+APP_VERSION = "v7.1"
 BASE_DIR = Path(__file__).resolve().parent
 DB_PATH = Path(os.environ.get("DB_PATH", str(BASE_DIR / "alerts.db")))
 STATIC_DIR = BASE_DIR / "static"
@@ -571,28 +571,88 @@ def fetch_tradingview_scan(market: str, tv_to_sym: dict[str, str]) -> dict[str, 
     return out
 
 
+def fetch_tradingview_crypto(symbols: list[str]) -> dict[str, dict]:
+    if not symbols:
+        return {}
+    tv_to_sym: dict[str, str] = {}
+    for sym in symbols:
+        s = sym.strip().upper()
+        tv_to_sym[f"BINANCE:{s}"] = s
+        if s.endswith("USDT"):
+            base = s[:-4]
+            tv_to_sym[f"COINBASE:{base}USD"] = s
+    url = "https://scanner.tradingview.com/crypto/scan"
+    payload = json.dumps(
+        {
+            "symbols": {"tickers": list(tv_to_sym.keys())},
+            "columns": ["close", "change", "high", "low"],
+        }
+    ).encode("utf-8")
+    req = urllib.request.Request(
+        url,
+        data=payload,
+        headers={
+            "Content-Type": "application/json",
+            "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) Chrome/126.0.0.0",
+        },
+        method="POST",
+    )
+    out: dict[str, dict] = {}
+    with urllib.request.urlopen(req, timeout=8) as resp:
+        data = json.loads(resp.read().decode("utf-8"))
+        for row in data.get("data", []):
+            tv_sym = row.get("s")
+            vals = row.get("d", [])
+            orig_sym = tv_to_sym.get(tv_sym)
+            if not orig_sym or orig_sym in out or not vals or vals[0] is None:
+                continue
+            q = {
+                "symbol": orig_sym,
+                "source": "tradingview_crypto",
+                "price": float(vals[0]),
+                "change_pct": round(float(vals[1]), 2) if vals[1] is not None else None,
+                "high": float(vals[2]) if len(vals) > 2 and vals[2] is not None else None,
+                "low": float(vals[3]) if len(vals) > 3 and vals[3] is not None else None,
+                "market_closed": False,
+            }
+            _store_quote(orig_sym, "binance", q)
+            out[orig_sym] = q
+    return out
+
+
 def fetch_binance_batch(symbols: list[str]) -> dict[str, dict]:
     if not symbols:
         return {}
     clean = [s.strip().upper() for s in symbols]
-    encoded = urllib.parse.quote(json.dumps(clean, separators=(",", ":")))
-    url = f"https://api.binance.com/api/v3/ticker/24hr?symbols={encoded}"
-    req = urllib.request.Request(url, headers={"User-Agent": "AlertaMercadoZap/5.2"})
     out: dict[str, dict] = {}
-    with urllib.request.urlopen(req, timeout=8) as resp:
-        rows = json.loads(resp.read().decode("utf-8"))
-        for row in rows:
-            sym = row["symbol"]
-            q = {
-                "symbol": sym,
-                "source": "binance",
-                "price": float(row["lastPrice"]),
-                "change_pct": round(float(row.get("priceChangePercent", 0.0)), 2),
-                "high": float(row.get("highPrice", 0.0)),
-                "low": float(row.get("lowPrice", 0.0)),
-            }
-            _store_quote(sym, "binance", q)
-            out[sym] = q
+    try:
+        encoded = urllib.parse.quote(json.dumps(clean, separators=(",", ":")))
+        url = f"https://api.binance.com/api/v3/ticker/24hr?symbols={encoded}"
+        req = urllib.request.Request(url, headers={"User-Agent": "AlertaMercadoZap/7.1"})
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            rows = json.loads(resp.read().decode("utf-8"))
+            for row in rows:
+                sym = row["symbol"]
+                q = {
+                    "symbol": sym,
+                    "source": "binance",
+                    "price": float(row["lastPrice"]),
+                    "change_pct": round(float(row.get("priceChangePercent", 0.0)), 2),
+                    "high": float(row.get("highPrice", 0.0)),
+                    "low": float(row.get("lowPrice", 0.0)),
+                    "market_closed": False,
+                }
+                _store_quote(sym, "binance", q)
+                out[sym] = q
+    except Exception:
+        pass
+    missing = [s for s in clean if s not in out]
+    if missing:
+        try:
+            tv_res = fetch_tradingview_crypto(missing)
+            out.update(tv_res)
+        except Exception:
+            pass
     return out
 
 
@@ -678,20 +738,10 @@ def fetch_quote(symbol: str, source: str = "auto", use_cache: bool = True) -> di
                 return cached["data"]
 
     if src == "binance":
-        url = f"https://api.binance.com/api/v3/ticker/24hr?symbol={urllib.parse.quote(sym)}"
-        req = urllib.request.Request(url, headers={"User-Agent": "AlertaMercadoZap/5.2"})
-        with urllib.request.urlopen(req, timeout=8) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
-            quote = {
-                "symbol": sym,
-                "source": "binance",
-                "price": float(data["lastPrice"]),
-                "change_pct": round(float(data.get("priceChangePercent", 0.0)), 2),
-                "high": float(data.get("highPrice", 0.0)),
-                "low": float(data.get("lowPrice", 0.0)),
-            }
-            _store_quote(sym, src, quote)
-            return quote
+        res = fetch_binance_batch([sym])
+        if sym in res:
+            return res[sym]
+        raise RuntimeError(f"Cripto indisponivel para {sym}")
 
     if sym in TV_FOREX_MAP:
         try:
