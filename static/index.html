@@ -6,11 +6,11 @@
   <meta name="theme-color" content="#0b0e14" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="MercadoZap" />
+  <meta name="apple-mobile-web-app-title" content="MercadoPro" />
   <link rel="manifest" href="/manifest.json" />
   <link rel="icon" type="image/svg+xml" href="/icon.svg" />
   <link rel="apple-touch-icon" href="/icon.svg" />
-  <title>Alerta Mercado Zap | App SaaS v7.4</title>
+  <title>Alerta Mercado Pro | Terminal CFD v8.0</title>
   <style>
     :root {
       --bg: #0b0e14;
@@ -33,8 +33,8 @@
       font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
-      line-height: 1.4;
-      padding-bottom: 72px;
+      line-height: 1.45;
+      padding-bottom: 78px;
     }
     .num {
       font-variant-numeric: tabular-nums;
@@ -65,17 +65,18 @@
     .live-dot {
       width: 8px; height: 8px; border-radius: 50%;
       background: var(--green); box-shadow: 0 0 8px var(--green);
-      animation: pulse 2s infinite;
+      animation: pulse 1.5s infinite;
     }
+    .live-dot.offline { background: var(--red); box-shadow: 0 0 8px var(--red); }
     @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
-    .topbar-right { display: flex; align-items: center; gap: 8px; }
+    .topbar-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
     .time-chip {
       font-size: 0.74rem; color: var(--muted); background: var(--surface);
       border: 1px solid var(--border); padding: 4px 8px; border-radius: 6px;
     }
-    .container { max-width: 1200px; margin: 0 auto; padding: 12px; }
+    .container { max-width: 1220px; margin: 0 auto; padding: 12px; }
     .ticker-strip {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
       gap: 8px; margin-bottom: 14px;
     }
     .ticker-card {
@@ -87,7 +88,7 @@
       display: flex; justify-content: space-between; align-items: center;
       font-size: 0.74rem; color: var(--muted); margin-bottom: 4px;
     }
-    .ticker-price { font-size: 1rem; font-weight: 700; }
+    .ticker-price { font-size: 1.02rem; font-weight: 700; }
     .tabs { display: flex; gap: 6px; margin-bottom: 14px; overflow-x: auto; padding-bottom: 2px; }
     .tab-btn {
       background: var(--surface); border: 1px solid var(--border); color: var(--muted);
@@ -150,75 +151,33 @@
     .st-active { background: var(--green-bg); color: var(--green); }
     .st-paused { background: rgba(132, 142, 156, 0.16); color: var(--muted); }
 
-    /* RESUMO DO DIA (estilo referencia) */
+    /* RESUMO INSTITUCIONAL */
     .resumo-section-title {
-      font-size: 0.84rem;
-      font-weight: 800;
-      letter-spacing: 0.04em;
-      color: #38bdf8;
-      margin: 0 0 8px;
-      display: flex;
-      align-items: center;
-      gap: 6px;
+      font-size: 0.84rem; font-weight: 800; letter-spacing: 0.04em;
+      color: #38bdf8; margin: 0 0 8px; display: flex; align-items: center; gap: 6px;
     }
     .resumo-card {
-      background: linear-gradient(135deg, rgba(41, 98, 255, 0.13), rgba(14, 203, 129, 0.06));
+      background: linear-gradient(135deg, rgba(41, 98, 255, 0.12), rgba(14, 203, 129, 0.05));
       border: 1px solid rgba(56, 189, 248, 0.35);
-      border-radius: 12px;
-      padding: 14px 16px;
-      margin-bottom: 14px;
+      border-radius: 12px; padding: 16px; margin-bottom: 14px;
     }
-    .resumo-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 10px;
-      cursor: pointer;
-    }
-    .resumo-badges {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 6px;
-    }
+    .resumo-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; cursor: pointer; }
+    .resumo-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 6px; }
     .badge-panorama {
-      font-size: 0.7rem;
-      font-weight: 700;
-      padding: 2px 8px;
-      border-radius: 999px;
-      border: 1px solid rgba(56, 189, 248, 0.5);
-      color: #38bdf8;
-      background: rgba(56, 189, 248, 0.08);
+      font-size: 0.7rem; font-weight: 700; padding: 2px 8px; border-radius: 999px;
+      border: 1px solid rgba(56, 189, 248, 0.5); color: #38bdf8; background: rgba(56, 189, 248, 0.08);
     }
-    .badge-novo {
-      font-size: 0.68rem;
-      font-weight: 700;
-      padding: 2px 8px;
-      border-radius: 999px;
-      background: rgba(246, 70, 93, 0.16);
-      color: #ff6b81;
-      border: 1px solid rgba(246, 70, 93, 0.35);
-    }
-    .resumo-headline {
-      font-size: 0.98rem;
-      font-weight: 600;
-      color: #fff;
-    }
-    .resumo-body {
-      display: none;
-      margin-top: 12px;
-      padding-top: 12px;
-      border-top: 1px solid var(--border);
-    }
+    .resumo-headline { font-size: 0.98rem; font-weight: 700; color: #fff; }
+    .resumo-body { display: none; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
     .resumo-body.open { display: block; }
-    .briefing-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .briefing-lead { font-size: 0.92rem; color: #e2e8f0; margin: 0 0 12px; line-height: 1.55; }
+    .briefing-sec { margin-bottom: 12px; padding: 10px 12px; background: rgba(11, 14, 20, 0.55); border: 1px solid var(--border); border-radius: 8px; }
+    .briefing-sec h4 { margin: 0 0 4px; font-size: 0.88rem; color: var(--amber); }
+    .briefing-sec p { margin: 0; font-size: 0.86rem; color: #cbd5e1; line-height: 1.5; }
+    .briefing-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
     .briefing-chip {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      padding: 3px 8px;
-      border-radius: 6px;
-      font-size: 0.76rem;
+      background: var(--bg); border: 1px solid var(--border);
+      padding: 3px 8px; border-radius: 6px; font-size: 0.75rem;
     }
 
     /* News Wire */
@@ -245,7 +204,6 @@
     }
     .kw-chip button { padding: 0 4px; border: none; background: transparent; color: var(--red); font-size: 0.85rem; }
 
-    /* Agenda do Dia */
     .ev-high { font-weight: 700; color: #fff; }
     .check-row { display: flex; flex-wrap: wrap; gap: 14px; margin: 8px 0; font-size: 0.84rem; }
     .check-row label { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--text); cursor: pointer; }
@@ -266,15 +224,6 @@
     .lvl-WARN { color: var(--amber); }
     .lvl-ERROR { color: var(--red); }
 
-    .bottom-nav {
-      position: fixed; bottom: 0; left: 0; right: 0; background: var(--surface);
-      border-top: 1px solid var(--border); display: flex; z-index: 60;
-    }
-    .bottom-nav button {
-      flex: 1; border: none; border-radius: 0; background: transparent;
-      color: var(--muted); padding: 11px 3px; font-size: 0.72rem;
-    }
-    .bottom-nav button.active { color: var(--amber); border-top: 2px solid var(--amber); }
     #toast {
       position: fixed; top: 62px; right: 14px; background: var(--surface-2);
       border: 1px solid var(--blue); color: #fff; padding: 10px 14px;
@@ -282,40 +231,31 @@
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
     }
     .install-banner {
-      display: none;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
+      display: none; align-items: center; justify-content: space-between; gap: 10px;
       background: linear-gradient(135deg, rgba(41, 98, 255, 0.2), rgba(14, 203, 129, 0.14));
-      border: 1px solid rgba(56, 189, 248, 0.45);
-      border-radius: 12px;
-      padding: 10px 14px;
-      margin-bottom: 12px;
+      border: 1px solid rgba(56, 189, 248, 0.45); border-radius: 12px;
+      padding: 10px 14px; margin-bottom: 12px;
     }
     .install-banner.show { display: flex; }
     .install-banner-text { font-size: 0.82rem; line-height: 1.35; }
     .install-banner-text strong { color: #38bdf8; display: block; font-size: 0.86rem; }
     .mobile-watch-list { display: none; flex-direction: column; gap: 8px; }
     .m-asset-card {
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 11px 12px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 10px; padding: 11px 12px; display: flex;
+      align-items: center; justify-content: space-between; gap: 10px;
     }
     .m-asset-left { min-width: 0; flex: 1; }
     .m-asset-name { font-weight: 700; font-size: 0.92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .m-asset-sub { font-size: 0.72rem; color: var(--muted); margin-top: 2px; display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
     .closed-badge { font-size: 0.64rem; padding: 1px 5px; border-radius: 4px; background: rgba(132,142,156,0.18); color: var(--muted); font-weight: 700; }
+
     @keyframes flashUp {
-      0% { color: #fff; background: rgba(14, 203, 129, 0.38); border-radius: 4px; }
+      0% { color: #fff; background: rgba(14, 203, 129, 0.4); border-radius: 4px; }
       100% { color: inherit; background: transparent; }
     }
     @keyframes flashDown {
-      0% { color: #fff; background: rgba(246, 70, 93, 0.38); border-radius: 4px; }
+      0% { color: #fff; background: rgba(246, 70, 93, 0.4); border-radius: 4px; }
       100% { color: inherit; background: transparent; }
     }
     @keyframes pctBlinkUp {
@@ -326,15 +266,16 @@
       0%, 40% { background: #f6465d; color: #fff; box-shadow: 0 0 10px rgba(246, 70, 93, 0.65); transform: scale(1.06); }
       100% { transform: scale(1); }
     }
-    .tick-up { animation: flashUp 1.1s ease-out; }
-    .tick-down { animation: flashDown 1.1s ease-out; }
-    .pct-flash-up { animation: pctBlinkUp 1.1s ease-out; }
-    .pct-flash-down { animation: pctBlinkDown 1.1s ease-out; }
+    .tick-up { animation: flashUp 1.0s ease-out; }
+    .tick-down { animation: flashDown 1.0s ease-out; }
+    .pct-flash-up { animation: pctBlinkUp 1.0s ease-out; }
+    .pct-flash-down { animation: pctBlinkDown 1.0s ease-out; }
+
     .siren-banner {
       display: none; align-items: center; justify-content: space-between; gap: 10px;
-      background: linear-gradient(90deg, rgba(246, 70, 93, 0.35), rgba(240, 185, 11, 0.25));
+      background: linear-gradient(90deg, rgba(246, 70, 93, 0.38), rgba(240, 185, 11, 0.28));
       border: 1px solid var(--red); border-radius: 10px; padding: 10px 14px; margin-bottom: 12px;
-      animation: pulse 1s infinite;
+      animation: pulse 0.9s infinite;
     }
     .siren-banner.show { display: flex; }
     .m-asset-mid { text-align: right; }
@@ -342,41 +283,26 @@
     .m-asset-range { font-size: 0.68rem; color: var(--muted); margin-top: 2px; }
     .m-asset-right { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
     .bottom-nav {
-      position: fixed;
-      bottom: 0; left: 0; right: 0;
-      z-index: 60;
-      background: rgba(15, 20, 30, 0.96);
-      backdrop-filter: blur(12px);
-      border-top: 1px solid var(--border);
-      display: grid;
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 60;
+      background: rgba(15, 20, 30, 0.96); backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border); display: grid;
       grid-template-columns: repeat(5, 1fr);
       padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
     }
     .bottom-nav button {
-      background: transparent;
-      border: none;
-      color: var(--muted);
-      padding: 4px 2px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 3px;
-      font-size: 0.68rem;
-      font-weight: 600;
-      border-radius: 8px;
+      background: transparent; border: none; color: var(--muted); padding: 4px 2px;
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      font-size: 0.68rem; font-weight: 600; border-radius: 8px;
     }
     .bottom-nav button svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 2; }
     .bottom-nav button.active { color: #38bdf8; background: rgba(56, 189, 248, 0.08); }
     .pin-modal {
-      position: fixed; inset: 0; z-index: 2000;
-      background: rgba(11, 14, 20, 0.96);
-      backdrop-filter: blur(10px);
-      display: none; align-items: center; justify-content: center; padding: 20px;
+      position: fixed; inset: 0; z-index: 2000; background: rgba(11, 14, 20, 0.96);
+      backdrop-filter: blur(10px); display: none; align-items: center; justify-content: center; padding: 20px;
     }
     .pin-modal.show { display: flex; }
     .pin-card {
-      width: 100%; max-width: 340px;
-      background: var(--surface); border: 1px solid var(--border);
+      width: 100%; max-width: 340px; background: var(--surface); border: 1px solid var(--border);
       border-radius: 14px; padding: 20px; text-align: center;
     }
     @media (min-width: 820px) {
@@ -391,12 +317,8 @@
       .desktop-watch-table { display: none; }
       .mobile-watch-list { display: flex; }
       .ticker-strip {
-        display: flex;
-        overflow-x: auto;
-        scroll-snap-type: x mandatory;
-        gap: 8px;
-        padding-bottom: 4px;
-        scrollbar-width: none;
+        display: flex; overflow-x: auto; scroll-snap-type: x mandatory;
+        gap: 8px; padding-bottom: 4px; scrollbar-width: none;
       }
       .ticker-strip::-webkit-scrollbar { display: none; }
       .ticker-card { min-width: 142px; flex: 0 0 auto; scroll-snap-align: start; }
@@ -412,15 +334,15 @@
 <body>
   <header class="topbar">
     <div class="brand">
-      <span class="live-dot"></span>
-      <span>ALERTA MERCADO ZAP</span>
-      <span class="ver-badge" id="appVersion">v7.4</span>
+      <span class="live-dot" id="liveDot"></span>
+      <span>ALERTA MERCADO PRO</span>
+      <span class="ver-badge" id="appVersion">v8.0</span>
     </div>
     <div class="topbar-right">
       <span class="time-chip num" id="serverTime">--:--:--</span>
       <button class="sm" id="btnSirenToggle" onclick="toggleSirenEnabled()" title="Ativar/desativar som de sirene">🔊 Sirene</button>
       <button class="blue sm" onclick="refreshAll()">Atualizar</button>
-      <button class="primary sm" onclick="checkNow()">Checar Zap</button>
+      <button class="primary sm" onclick="checkNow()">Checar Alertas</button>
     </div>
   </header>
 
@@ -433,7 +355,7 @@
     </div>
     <div class="install-banner" id="installBanner">
       <div class="install-banner-text">
-        <strong>Instalar App no Celular</strong>
+        <strong>Instalar App no Celular / PC</strong>
         <span id="installBannerSub">Tenha acesso rapido em tela cheia direto da sua tela inicial.</span>
       </div>
       <div style="display:flex; gap:6px; flex-shrink:0;">
@@ -445,11 +367,11 @@
     <section class="ticker-strip" id="tickerStrip"></section>
 
     <div class="tabs">
-      <button class="tab-btn active" data-tab="mercado" onclick="switchTab('mercado')">Mercado</button>
+      <button class="tab-btn active" data-tab="mercado" onclick="switchTab('mercado')">Mercado CFD</button>
       <button class="tab-btn" data-tab="alertas" onclick="switchTab('alertas')">Alertas (<span id="alertCount">0</span>)</button>
-      <button class="tab-btn" data-tab="noticias" onclick="switchTab('noticias')">Noticias & Resumo</button>
+      <button class="tab-btn" data-tab="noticias" onclick="switchTab('noticias')">Noticias &amp; Resumo</button>
       <button class="tab-btn" data-tab="calendario" onclick="switchTab('calendario')">Agenda do Dia</button>
-      <button class="tab-btn" data-tab="config" onclick="switchTab('config')">Zap & Celular</button>
+      <button class="tab-btn" data-tab="config" onclick="switchTab('config')">Som &amp; Config</button>
       <button class="tab-btn" data-tab="logs" onclick="switchTab('logs')">Logs</button>
     </div>
 
@@ -458,8 +380,8 @@
       <div class="panel">
         <div class="panel-header">
           <div>
-            <h2 class="panel-title">Painel de Ativos em Tempo Real</h2>
-            <span class="sym-sub" id="watchUpdated">Carregando cotacoes...</span>
+            <h2 class="panel-title">Painel CFD &amp; B3 em Tempo Real (SSE 1s)</h2>
+            <span class="sym-sub" id="watchUpdated">Conectando stream ao vivo...</span>
           </div>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
             <button class="sm" id="btnEditPanel" onclick="toggleEditPanel()">&#9881;&#65039; Personalizar</button>
@@ -502,12 +424,12 @@
       </div>
 
       <div class="panel">
-        <div class="panel-header"><h2 class="panel-title">Montar Meu Painel (Catalogo Rapido &amp; Simbolos)</h2></div>
+        <div class="panel-header"><h2 class="panel-title">Montar Meu Painel (Catalogo CFD &amp; Simbolos)</h2></div>
         <p class="sym-sub" style="margin-top:0;">Toque em qualquer ativo abaixo para adicionar ao painel ou digite um simbolo personalizado:</p>
         <div id="catalogBox" style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px;"></div>
         <div class="form-grid">
-          <div><label>Simbolo (TradingView, Yahoo ou Binance)</label><input id="newSym" placeholder="Ex: BMFBOVESPA:DI1F30, PETR4.SA, XRPUSDT" /></div>
-          <div><label>Nome de Exibicao</label><input id="newLabel" placeholder="Ex: DI1 Jan/30, Petrobras" /></div>
+          <div><label>Simbolo (TradingView, Yahoo ou Binance)</label><input id="newSym" placeholder="Ex: PEPPERSTONE:NAS100, PETR4.SA, XRPUSDT" /></div>
+          <div><label>Nome de Exibicao</label><input id="newLabel" placeholder="Ex: Nasdaq Pepperstone" /></div>
           <div>
             <label>Categoria</label>
             <select id="newCat">
@@ -529,12 +451,12 @@
     <section id="tab-alertas" class="tab-pane">
       <div class="panel">
         <div class="panel-header">
-          <h2 class="panel-title">Definir Alerta de Preco</h2>
+          <h2 class="panel-title">Definir Alerta de Preco (Sirene 1s)</h2>
           <span class="sym-sub" id="pricePreview"></span>
         </div>
         <div class="form-grid">
-          <div><label>Simbolo do Ativo</label><input id="symbol" placeholder="Ex: EURUSD=X ou BTCUSDT" /></div>
-          <div><label>Nome no Alerta</label><input id="label" placeholder="Ex: EUR/USD" /></div>
+          <div><label>Simbolo do Ativo</label><input id="symbol" placeholder="Ex: US500, XAUUSD, BTCUSD" /></div>
+          <div><label>Nome no Alerta</label><input id="label" placeholder="Ex: Ouro Spot" /></div>
           <div>
             <label>Condicao</label>
             <select id="condition">
@@ -542,7 +464,7 @@
               <option value="<=">Abaixo ou igual (&lt;=)</option>
             </select>
           </div>
-          <div><label>Preco Alvo</label><input id="targetPrice" type="number" step="any" placeholder="Ex: 1.0850" /></div>
+          <div><label>Preco Alvo</label><input id="targetPrice" type="number" step="any" placeholder="Ex: 3695.50" /></div>
           <div>
             <label>Modo de Disparo</label>
             <select id="mode">
@@ -552,7 +474,7 @@
           </div>
           <div><label>Cooldown (min)</label><input id="cooldownMin" type="number" min="1" value="15" /></div>
         </div>
-        <div style="margin-bottom:10px;"><label>Observacao (opcional)</label><input id="notes" placeholder="Ex: Resistencia H4 / Compra" /></div>
+        <div style="margin-bottom:10px;"><label>Observacao (opcional)</label><input id="notes" placeholder="Ex: Rompimento H4 / Alvo parcial" /></div>
         <div style="display:flex; flex-wrap:wrap; gap:8px;">
           <button onclick="fetchPreview()">Ver Preco Atual</button>
           <button class="primary" onclick="createAlert()">Salvar Alerta</button>
@@ -572,32 +494,34 @@
 
     <!-- TAB 3: NOTICIAS & RESUMO -->
     <section id="tab-noticias" class="tab-pane">
-      <div class="resumo-section-title">RESUMO DO DIA</div>
+      <div class="resumo-section-title">RESUMO INSTITUCIONAL DO DIA</div>
       <div class="resumo-card">
         <div class="resumo-head" onclick="toggleResumo()">
           <div>
             <div class="resumo-badges">
               <span class="badge-panorama">PANORAMA AO VIVO</span>
               <span class="sym-sub num" id="resumoDate">--/--/----</span>
-              <span class="badge-novo">&bull; NOVO</span>
             </div>
-            <div class="resumo-headline" id="briefingLine">Carregando resumo do dia...</div>
+            <div class="resumo-headline" id="briefingHeading">Carregando resumo institucional...</div>
           </div>
-          <span style="color:var(--muted); font-size:1.1rem;" id="resumoArrow">&#9662;</span>
+          <span style="color:var(--muted); font-size:1.1rem;" id="resumoArrow">&#9652;</span>
         </div>
-        <div class="resumo-body" id="resumoBody">
-          <div class="briefing-chips num" id="briefingChips"></div>
-          <div style="display:flex; gap:6px; flex-wrap:wrap;">
-            <button class="sm" onclick="sendBriefing('abertura')">Zap Abertura</button>
-            <button class="sm" onclick="sendBriefing('meio')">Zap Meio Pregao</button>
-            <button class="primary sm" onclick="sendBriefing('fechamento')">Zap Fechamento</button>
+        <div class="resumo-body open" id="resumoBody">
+          <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px;">
+            <button class="sm" onclick="loadNews('abertura')">Abertura (09:05)</button>
+            <button class="sm" onclick="loadNews('meio')">Meio de Pregao (13:30)</button>
+            <button class="sm" onclick="loadNews('fechamento')">Fechamento (18:10)</button>
+            <button class="blue sm" onclick="copyBriefing()">Copiar Resumo</button>
           </div>
+          <div class="briefing-chips num" id="briefingChips"></div>
+          <p class="briefing-lead" id="briefingLead"></p>
+          <div id="briefingSections"></div>
         </div>
       </div>
 
       <div class="panel">
         <div class="panel-header">
-          <h2 class="panel-title">Alertas de Noticias no WhatsApp (Palavras-chave)</h2>
+          <h2 class="panel-title">Alertas de Noticias com Sirene (Palavras-chave)</h2>
           <button class="blue sm" onclick="checkNewsNow()">Checar Noticias Agora</button>
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
@@ -609,14 +533,15 @@
 
       <div class="panel">
         <div class="panel-header">
-          <h2 class="panel-title">Feed Traduzido: Reuters, CNBC, InfoMoney, BBC & Al Jazeera</h2>
+          <h2 class="panel-title">Feed Traduzido: Reuters, CNBC, InfoMoney, CoinDesk &amp; Geopolitica</h2>
           <span class="sym-sub" id="newsUpdated">Carregando...</span>
         </div>
         <div class="filter-bar">
           <button class="pill active" onclick="setNewsCat('Todas', this)">Todas</button>
           <button class="pill" onclick="setNewsCat('Mercado', this)">Mercado Global</button>
-          <button class="pill" onclick="setNewsCat('Geopolitica', this)">Geopolitica</button>
           <button class="pill" onclick="setNewsCat('Brasil', this)">Brasil</button>
+          <button class="pill" onclick="setNewsCat('Cripto', this)">Cripto</button>
+          <button class="pill" onclick="setNewsCat('Geopolitica', this)">Geopolitica</button>
           <div class="search-box">
             <input id="newsSearch" placeholder="Filtrar manchetes..." oninput="newsPage=1; renderNews();" />
           </div>
@@ -661,46 +586,52 @@
       </div>
     </section>
 
-    <!-- TAB 5: ZAP & CELULAR -->
+    <!-- TAB 5: SOM, CFD & CONFIG -->
     <section id="tab-config" class="tab-pane">
       <div class="panel">
-        <div class="panel-header"><h2 class="panel-title">WhatsApp (CallMeBot) & Automacoes</h2></div>
+        <div class="panel-header"><h2 class="panel-title">Provedor CFD &amp; Motor de Alertas</h2></div>
         <div class="form-grid">
-          <div><label>Seu Numero (DDI + DDD + Numero)</label><input id="phone" placeholder="Ex: 5531999999999" /></div>
-          <div><label>API Key do CallMeBot</label><input id="apikey" placeholder="Ex: 1234567" /></div>
-          <div><label>Intervalo Precos (seg, min 15s)</label><input id="intervalSec" type="number" min="15" max="3600" value="60" /></div>
-          <div><label>Moedas do Calendario no Zap</label><input id="calCurrencies" placeholder="USD,EUR,GBP,JPY,BRL" /></div>
+          <div>
+            <label>Corretora CFD (para casar Forex/Indices/Ouro)</label>
+            <select id="cfdProvider">
+              <option value="oanda">OANDA (Padrao CFD)</option>
+              <option value="pepperstone">Pepperstone</option>
+              <option value="capitalcom">Capital.com</option>
+              <option value="fxcm">FXCM (FX)</option>
+            </select>
+          </div>
+          <div><label>Ciclo do Monitor (seg, padrao 1s)</label><input id="intervalSec" type="number" min="1" max="60" value="1" /></div>
+          <div><label>Moedas da Agenda (Alto Impacto)</label><input id="calCurrencies" placeholder="USD,EUR,GBP,JPY,BRL" /></div>
+          <div><label>Topico Push ntfy.sh (opcional, app fechado)</label><input id="ntfyTopic" placeholder="Ex: mercado-davi-9981" /></div>
         </div>
         <div class="check-row">
-          <label><input type="checkbox" id="briefOpen" /> Zap Abertura (09:05)</label>
-          <label><input type="checkbox" id="briefMid" /> Zap Meio Pregao (13:30)</label>
-          <label><input type="checkbox" id="briefClose" /> Zap Fechamento (18:10)</label>
+          <label><input type="checkbox" id="pcSirenEnabled" /> Sirene Nativa no PC Linux (toca mesmo com navegador fechado)</label>
           <label><input type="checkbox" id="calHigh" /> Alertar Alto Impacto (15m antes)</label>
+          <label><input type="checkbox" id="briefOpen" /> Resumo Abertura (09:05)</label>
+          <label><input type="checkbox" id="briefMid" /> Resumo Meio (13:30)</label>
+          <label><input type="checkbox" id="briefClose" /> Resumo Fechamento (18:10)</label>
         </div>
         <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:10px;">
-          <button class="primary" onclick="saveConfig()">Salvar Tudo</button>
-          <button class="blue" onclick="testWhatsApp()">Testar Zap</button>
+          <button class="primary" onclick="saveConfig()">Salvar Configuracoes</button>
+          <button class="blue" onclick="testSirenFull()">🚨 Testar Sirene (PC + Navegador + Push)</button>
+          <button class="danger" onclick="stopSiren()">Silenciar</button>
         </div>
         <p class="sym-sub" style="margin-top:10px;">
-          Ativacao CallMeBot: pegue o numero do bot em <strong>callmebot.com</strong>, salve nos contatos e envie <code>I allow callmebot to send me messages</code> para receber sua API Key.
+          <strong>Dica para som no celular com tela bloqueada/app fechado:</strong> instale o app gratuito <strong>ntfy</strong> no Android/iOS, inscreva-se no mesmo nome de topico digitado acima e pronto — seus alertas tocam no telefone na hora mesmo sem o navegador aberto. No PC Linux, o terminal ja toca a sirene direto nas caixas de som!
         </p>
       </div>
 
       <div class="panel">
-        <div class="panel-header"><h2 class="panel-title">Notificacoes no Navegador / App</h2></div>
-        <p class="sym-sub" style="margin-top:0;">Receba alertas visuais e sonoros direto no celular quando o app estiver aberto ou instalado:</p>
+        <div class="panel-header"><h2 class="panel-title">Notificacoes no Navegador / PWA</h2></div>
         <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
-          <button class="blue sm" onclick="enableBrowserNotifications()">Ativar Notificacoes no Celular</button>
-          <button class="primary sm" onclick="testSiren()">🚨 Testar Sirene</button>
-          <button class="danger sm" onclick="stopSiren()">Silenciar</button>
-          <button class="sm" onclick="switchTab('logs')">Ver Logs</button>
+          <button class="blue sm" onclick="enableBrowserNotifications()">Ativar Notificacoes Locais</button>
+          <button class="sm" onclick="switchTab('logs')">Ver Logs do Motor</button>
           <span class="sym-sub" id="notifStatus">Status: verificando...</span>
         </div>
       </div>
 
       <div class="panel">
-        <div class="panel-header"><h2 class="panel-title">Backup na Nuvem (Alertas & Config)</h2></div>
-        <p class="sym-sub" style="margin-top:0;">Exporte ou restaure seus alertas, ativos e configuracoes em 1 clique:</p>
+        <div class="panel-header"><h2 class="panel-title">Backup (Alertas &amp; Config)</h2></div>
         <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
           <button class="blue sm" onclick="exportBackup()">Baixar Backup (.json)</button>
           <input type="file" id="backupFileInput" accept=".json" style="flex:1; min-width:170px;" />
@@ -709,8 +640,7 @@
       </div>
 
       <div class="panel">
-        <div class="panel-header"><h2 class="panel-title">Atualizacao Facil pelo Celular (.zip)</h2></div>
-        <p class="sym-sub" style="margin-top:0;">Quando sair uma nova versao, baixe o arquivo <code>.zip</code> no celular e envie aqui (seus alertas ficam salvos):</p>
+        <div class="panel-header"><h2 class="panel-title">Atualizacao Rapida (.zip)</h2></div>
         <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
           <input type="file" id="zipFileInput" accept=".zip" style="flex:1; min-width:200px;" />
           <button class="primary" onclick="uploadZipUpdate()">Atualizar App Agora</button>
@@ -718,10 +648,9 @@
       </div>
 
       <div class="panel">
-        <div class="panel-header"><h2 class="panel-title">Abrir este App no seu Telefone</h2></div>
-        <p class="sym-sub" style="margin-top:0;">Acesse pelo navegador do celular e toque em <strong>Instalar App / Adicionar a tela inicial</strong>:</p>
+        <div class="panel-header"><h2 class="panel-title">Abrir no seu Telefone (mesmo Wi-Fi)</h2></div>
         <div class="mobile-box">
-          <div class="sym-sub">Endereco Atual / Wi-Fi Local:</div>
+          <div class="sym-sub">Endereco Local:</div>
           <div class="mobile-url num" id="mobileUrl">Carregando...</div>
           <button class="sm" onclick="copyMobileUrl()">Copiar Endereco</button>
         </div>
@@ -763,7 +692,7 @@
   <div class="pin-modal" id="pinModal">
     <div class="pin-card">
       <h3 style="margin:0 0 8px;">Terminal Protegido</h3>
-      <p class="sym-sub" style="margin:0 0 14px;">Digite o PIN de acesso configurado neste servidor SaaS:</p>
+      <p class="sym-sub" style="margin:0 0 14px;">Digite o PIN de acesso configurado neste servidor:</p>
       <input id="pinInput" type="password" inputmode="numeric" placeholder="Digite o PIN..." style="text-align:center; font-size:1.1rem; margin-bottom:10px;" />
       <button class="primary" style="width:100%;" onclick="submitPin()">Entrar no Terminal</button>
     </div>
@@ -780,6 +709,7 @@
     let watchItems = [];
     let newsItems = [];
     let calEvents = [];
+    let lastBriefingText = "";
     let currentCategory = "Todos";
     let currentNewsCat = "Todas";
     let currentCalScope = "today";
@@ -788,6 +718,7 @@
     const NEWS_PER_PAGE = 12;
     let currentSource = "auto";
     let firstLoad = true;
+    let sseConnected = false;
 
     function toast(msg) {
       const el = document.getElementById("toast");
@@ -817,6 +748,12 @@
       const body = document.getElementById("resumoBody");
       const open = body.classList.toggle("open");
       document.getElementById("resumoArrow").innerHTML = open ? "&#9652;" : "&#9662;";
+    }
+
+    function copyBriefing() {
+      if (!lastBriefingText) { toast("Resumo ainda carregando."); return; }
+      navigator.clipboard?.writeText(lastBriefingText);
+      toast("Resumo institucional copiado!");
     }
 
     function switchTab(name) {
@@ -952,7 +889,7 @@
           <tr>
             <td>
               <strong>${escapeHtml(item.label)}</strong> ${item.market_closed ? '<span class="closed-badge">Fechado</span>' : ''}
-              <div class="sym-sub">${escapeHtml(item.symbol)} &middot; ${escapeHtml(item.category)}</div>
+              <div class="sym-sub">${escapeHtml(item.symbol)} &middot; ${escapeHtml(item.category)} &middot; <span style="color:#38bdf8">${escapeHtml(item.source || "")}</span></div>
             </td>
             <td class="num ${tickCls}" style="font-weight:700;">${fmtPrice(item.price)}</td>
             <td>${chgHtml}</td>
@@ -984,7 +921,7 @@
             <div class="m-asset-card">
               <div class="m-asset-left">
                 <div class="m-asset-name">${escapeHtml(item.label)}</div>
-                <div class="m-asset-sub">${escapeHtml(item.symbol)} &middot; ${escapeHtml(item.category)}${item.market_closed ? ' <span class="closed-badge">Fechado</span>' : ''}</div>
+                <div class="m-asset-sub">${escapeHtml(item.symbol)} &middot; ${escapeHtml(item.source || item.category)}${item.market_closed ? ' <span class="closed-badge">Fechado</span>' : ''}</div>
               </div>
               <div class="m-asset-mid">
                 <div class="m-asset-price num ${tickCls}">${fmtPrice(item.price)}</div>
@@ -1073,29 +1010,41 @@
       }).join("");
     }
 
+    function applyWatchlistPayload(data) {
+      watchItems = data.items || [];
+      document.getElementById("watchUpdated").textContent = `Tempo Real (${sseConnected ? "SSE 1s" : "HTTP"}): ${data.updated_at}`;
+      document.getElementById("serverTime").textContent = (data.updated_at || "").split(" ").pop() || "--:--:--";
+      renderTickerStrip();
+      renderWatchlist();
+      renderCatalog();
+    }
+
     async function loadWatchlist() {
       try {
         const res = await fetch("/api/watchlist");
         const data = await res.json();
-        watchItems = data.items || [];
-        document.getElementById("watchUpdated").textContent = `Cotacoes: ${data.updated_at}`;
-        renderTickerStrip();
-        renderWatchlist();
-        renderCatalog();
+        applyWatchlistPayload(data);
       } catch (e) { console.error(e); }
     }
 
-    async function loadNews() {
+    async function loadNews(kind = "") {
       try {
-        const res = await fetch("/api/news");
+        const url = kind ? `/api/news?kind=${encodeURIComponent(kind)}` : "/api/news";
+        const res = await fetch(url);
         const data = await res.json();
         newsItems = data.items || [];
         document.getElementById("newsUpdated").textContent = `Atualizado: ${data.updated_at}`;
         if (data.briefing) {
-          document.getElementById("resumoDate").textContent = data.briefing.date_str || "";
-          document.getElementById("briefingLine").textContent = data.briefing.summary_line;
-          document.getElementById("briefingChips").innerHTML = (data.briefing.tickers || [])
+          const b = data.briefing;
+          lastBriefingText = b.full_text || "";
+          document.getElementById("resumoDate").textContent = b.date_str || "";
+          document.getElementById("briefingHeading").textContent = b.heading || "Resumo do Dia";
+          document.getElementById("briefingLead").textContent = b.lead || "";
+          document.getElementById("briefingChips").innerHTML = (b.tickers || [])
             .map(t => `<span class="briefing-chip">${escapeHtml(t)}</span>`)
+            .join("");
+          document.getElementById("briefingSections").innerHTML = (b.sections || [])
+            .map(s => `<div class="briefing-sec"><h4>${escapeHtml(s.title)}</h4><p>${escapeHtml(s.body)}</p></div>`)
             .join("");
         }
         renderNews();
@@ -1110,18 +1059,6 @@
         document.getElementById("calUpdated").textContent = `Atualizado: ${data.updated_at}`;
         renderCalendar();
       } catch (e) { console.error(e); }
-    }
-
-    async function sendBriefing(kind) {
-      toast("Gerando e enviando resumo no WhatsApp...");
-      const res = await fetch("/api/send-briefing", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ kind })
-      });
-      const data = await res.json();
-      toast(data.ok ? "Resumo enviado no WhatsApp!" : ("Erro: " + data.message));
-      loadStatus();
     }
 
     async function addWatchSymbol() {
@@ -1168,7 +1105,7 @@
 
     async function resetPanel() {
       await fetch("/api/watchlist/reset", { method: "POST" });
-      toast("Painel restaurado para o padrao!");
+      toast("Painel restaurado para o padrao CFD!");
       await loadWatchlist();
       renderCatalog();
     }
@@ -1233,7 +1170,7 @@
       toast("Verificando manchetes...");
       const res = await fetch("/api/news-check-now", { method: "POST" });
       const data = await res.json();
-      toast(`Manchetes: ${data.checked} | Zaps: ${data.sent}`);
+      toast(`Manchetes: ${data.checked} | Alertas: ${data.sent}`);
       loadNews();
       loadStatus();
     }
@@ -1253,6 +1190,7 @@
     }
 
     async function createAlert() {
+      unlockAudio();
       const symbol = document.getElementById("symbol").value.trim();
       const label = document.getElementById("label").value.trim() || symbol;
       const target_price = document.getElementById("targetPrice").value;
@@ -1270,7 +1208,7 @@
         })
       });
       if (res.ok) {
-        toast("Alerta salvo!");
+        toast("Alerta salvo! Monitorando a cada 1s.");
         document.getElementById("targetPrice").value = "";
         document.getElementById("notes").value = "";
         currentSource = "auto";
@@ -1297,9 +1235,10 @@
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          phone: document.getElementById("phone").value,
-          apikey: document.getElementById("apikey").value,
-          interval_sec: Number(document.getElementById("intervalSec").value || 60),
+          cfd_provider: document.getElementById("cfdProvider").value,
+          ntfy_topic: document.getElementById("ntfyTopic").value,
+          pc_siren_enabled: document.getElementById("pcSirenEnabled").checked,
+          interval_sec: Number(document.getElementById("intervalSec").value || 1),
           cal_currencies: document.getElementById("calCurrencies").value,
           briefing_open: document.getElementById("briefOpen").checked,
           briefing_mid: document.getElementById("briefMid").checked,
@@ -1309,20 +1248,18 @@
       });
       toast(res.ok ? "Configuracoes salvas!" : "Erro ao salvar.");
       loadStatus();
+      loadWatchlist();
     }
 
-    async function testWhatsApp() {
-      toast("Enviando teste no WhatsApp...");
-      const res = await fetch("/api/test-whatsapp", {
+    async function testSirenFull() {
+      testSiren();
+      const res = await fetch("/api/test-siren", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          phone: document.getElementById("phone").value,
-          apikey: document.getElementById("apikey").value
-        })
+        body: JSON.stringify({ ntfy_topic: document.getElementById("ntfyTopic").value })
       });
       const data = await res.json();
-      toast(data.ok ? "Zap de teste enviado!" : ("Erro: " + data.message));
+      toast(data.ntfy_ok ? "Sirene + Push ntfy disparados!" : "Sirene disparada no PC e Navegador!");
       loadStatus();
     }
 
@@ -1330,7 +1267,7 @@
       toast("Checando alertas...");
       const res = await fetch("/api/check-now", { method: "POST" });
       const data = await res.json();
-      toast(`Precos: ${data.checked} | Disparos: ${data.triggered} | Calendario: ${data.cal_sent || 0}`);
+      toast(`Alertas: ${data.checked} | Disparos: ${data.triggered} | Agenda: ${data.cal_sent || 0}`);
       loadStatus();
     }
 
@@ -1343,14 +1280,15 @@
       try {
         const res = await fetch("/api/status");
         const data = await res.json();
-        document.getElementById("appVersion").textContent = data.version || "v5.2";
+        document.getElementById("appVersion").textContent = data.version || "v8.0";
         document.getElementById("serverTime").textContent = data.server_time;
         document.getElementById("mobileUrl").textContent = data.mobile_url || window.location.origin;
 
         if (firstLoad) {
-          document.getElementById("phone").value = data.config.phone || "";
-          document.getElementById("apikey").value = data.config.apikey || "";
-          document.getElementById("intervalSec").value = data.config.interval_sec || 60;
+          document.getElementById("cfdProvider").value = data.config.cfd_provider || "oanda";
+          document.getElementById("ntfyTopic").value = data.config.ntfy_topic || "";
+          document.getElementById("pcSirenEnabled").checked = !!data.config.pc_siren_enabled;
+          document.getElementById("intervalSec").value = data.config.interval_sec || 1;
           document.getElementById("calCurrencies").value = data.config.cal_currencies || "USD,EUR,GBP,JPY,BRL";
           document.getElementById("briefOpen").checked = !!data.config.briefing_open;
           document.getElementById("briefMid").checked = !!data.config.briefing_mid;
@@ -1399,9 +1337,9 @@
     function refreshAll() {
       loadWatchlist();
       loadStatus();
-      setTimeout(loadCatalog, 250);
-      setTimeout(loadNews, 450);
-      setTimeout(loadCalendar, 850);
+      setTimeout(loadCatalog, 200);
+      setTimeout(() => loadNews(), 400);
+      setTimeout(loadCalendar, 750);
     }
 
     let deferredPrompt = null;
@@ -1424,9 +1362,9 @@
         const choice = await deferredPrompt.userChoice;
         deferredPrompt = null;
         document.getElementById("installBanner").classList.remove("show");
-        if (choice.outcome === "accepted") toast("App instalado na tela inicial!");
+        if (choice.outcome === "accepted") toast("App instalado!");
       } else {
-        toast("No menu do navegador, toque em 'Adicionar a tela inicial'.");
+        toast("No menu do navegador, toque em 'Instalar aplicativo' ou 'Adicionar a tela inicial'.");
       }
     }
 
@@ -1434,7 +1372,7 @@
       const el = document.getElementById("notifStatus");
       if (!el) return;
       if (!("Notification" in window)) {
-        el.textContent = "Status: navegador nao suporta push local.";
+        el.textContent = "Status: navegador nao suporta notificacoes.";
         return;
       }
       const map = { granted: "Ativadas", denied: "Bloqueadas no navegador", default: "Pendente" };
@@ -1449,14 +1387,25 @@
       const perm = await Notification.requestPermission();
       updateNotifStatus();
       if (perm === "granted") {
-        toast("Notificacoes ativadas no celular!");
-        try {
-          const reg = await navigator.serviceWorker.getRegistration();
-          if (reg) reg.showNotification("Alerta Mercado Zap", { body: "Notificacoes ativadas com sucesso!", icon: "/icon.svg" });
-        } catch (_) {}
+        toast("Notificacoes ativadas!");
+        sendLocalNotification("Alerta Mercado Pro", "Notificacoes ativadas com sucesso!");
       } else {
         toast("Permissao de notificacao negada.");
       }
+    }
+
+    function sendLocalNotification(title, body) {
+      try {
+        if ("Notification" in window && Notification.permission === "granted") {
+          navigator.serviceWorker.getRegistration().then(reg => {
+            if (reg) {
+              reg.showNotification(title, { body, icon: "/icon.svg", vibrate: [300, 150, 300], requireInteraction: true });
+            } else {
+              new Notification(title, { body, icon: "/icon.svg" });
+            }
+          });
+        }
+      } catch (_) {}
     }
 
     async function exportBackup() {
@@ -1467,7 +1416,7 @@
         const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
         const a = document.createElement("a");
         a.href = URL.createObjectURL(blob);
-        a.download = "alerta_mercado_zap_backup.json";
+        a.download = "alerta_mercado_pro_backup.json";
         a.click();
         toast("Backup baixado!");
       } catch (e) { toast("Falha ao baixar backup."); }
@@ -1523,6 +1472,7 @@
       if (res.ok) {
         document.getElementById("pinModal").classList.remove("show");
         refreshAll();
+        connectStream();
       } else {
         toast("PIN incorreto.");
       }
@@ -1590,7 +1540,7 @@
       osc.frequency.linearRampToValueAtTime(980, now + 0.35);
       osc.frequency.linearRampToValueAtTime(660, now + 0.70);
       gain.gain.setValueAtTime(0.001, now);
-      gain.gain.exponentialRampToValueAtTime(0.22, now + 0.05);
+      gain.gain.exponentialRampToValueAtTime(0.26, now + 0.05);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.72);
       osc.connect(gain);
       gain.connect(audioCtx.destination);
@@ -1598,7 +1548,7 @@
       osc.stop(now + 0.75);
     }
 
-    function startSiren(msg, repeatCount = 6) {
+    function startSiren(msg, repeatCount = 8) {
       if (!sirenEnabled) return;
       stopSiren();
       document.getElementById("sirenBannerText").textContent = msg || "ALARME DISPARADO!";
@@ -1613,7 +1563,7 @@
           return;
         }
         playSirenTone();
-      }, 800);
+      }, 780);
     }
 
     function stopSiren() {
@@ -1626,7 +1576,7 @@
       sirenEnabled = true;
       localStorage.setItem("amz_siren", "1");
       updateSirenButton();
-      startSiren("TESTE DE SIRENE - ALERTA MERCADO ZAP", 3);
+      startSiren("TESTE DE SIRENE - ALERTA MERCADO PRO", 3);
     }
 
     function checkTriggeredAlertsForSiren(alerts) {
@@ -1638,25 +1588,51 @@
       }
       for (const a of alerts) {
         if (a.triggered_at && a.triggered_at !== knownTriggers[a.id]) {
-          startSiren(`ALERTA: ${a.label} ${a.condition} ${fmtPrice(a.target_price)}`, 8);
-          try {
-            if ("Notification" in window && Notification.permission === "granted") {
-              navigator.serviceWorker.getRegistration().then(reg => {
-                if (reg) reg.showNotification("Alerta Mercado Zap", { body: `${a.label} atingiu ${fmtPrice(a.last_price)}!`, icon: "/icon.svg" });
-              });
-            }
-          } catch (_) {}
+          const msg = `ALERTA: ${a.label} ${a.condition} ${fmtPrice(a.target_price)} (Atual: ${fmtPrice(a.last_price)})`;
+          startSiren(msg, 8);
+          sendLocalNotification("Alerta Mercado Pro", msg);
           break;
         }
       }
       knownTriggers = currentMap;
     }
 
+    // --- STREAM SSE EM TEMPO REAL (1s) ---
+    let evtSource = null;
+    function connectStream() {
+      if (evtSource) { try { evtSource.close(); } catch (_) {} }
+      const dot = document.getElementById("liveDot");
+      evtSource = new EventSource("/api/stream");
+      evtSource.onopen = () => {
+        sseConnected = true;
+        if (dot) dot.classList.remove("offline");
+      };
+      evtSource.addEventListener("quotes", (e) => {
+        try {
+          const payload = JSON.parse(e.data);
+          applyWatchlistPayload(payload);
+        } catch (_) {}
+      });
+      evtSource.addEventListener("alert_trigger", (e) => {
+        try {
+          const ev = JSON.parse(e.data);
+          startSiren(ev.message || "ALARME DISPARADO!", 8);
+          sendLocalNotification("Alerta Mercado Pro", ev.message || "Alvo atingido!");
+          loadStatus();
+        } catch (_) {}
+      });
+      evtSource.onerror = () => {
+        sseConnected = false;
+        if (dot) dot.classList.add("offline");
+      };
+    }
+
     updateSirenButton();
     refreshAll();
-    setInterval(loadWatchlist, 2000);
-    setInterval(loadStatus, 3000);
-    setInterval(loadNews, 120000);
+    connectStream();
+    setInterval(() => { if (!sseConnected) loadWatchlist(); }, 3000);
+    setInterval(loadStatus, 5000);
+    setInterval(() => loadNews(), 120000);
     setInterval(loadCalendar, 300000);
   </script>
 </body>
