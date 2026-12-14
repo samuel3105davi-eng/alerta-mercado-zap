@@ -33,7 +33,7 @@ from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-APP_VERSION = "v8.2"
+APP_VERSION = "v8.3"
 BASE_DIR = Path(__file__).resolve().parent
 DB_PATH = Path(os.environ.get("DB_PATH", str(BASE_DIR / "alerts.db")))
 STATIC_DIR = BASE_DIR / "static"
@@ -57,7 +57,7 @@ cal_cache: dict = {"ts": 0.0, "items": []}
 trans_cache: dict[str, str] = {}
 sse_clients: list[queue.Queue] = []
 
-QUOTE_TTL_SEC = 1.2
+QUOTE_TTL_SEC = 4.0
 NEWS_TTL_SEC = 150
 CAL_TTL_SEC = 600
 
@@ -719,6 +719,12 @@ def fetch_awesomeapi_usdbrl() -> dict | None:
     return None
 
 
+TV_BAD_TICKERS: dict[str, float] = {}
+TV_BAD_TTL_SEC = 300.0
+_YAHOO_CRUMB_CACHE: dict[str, object] = {"ts": 0.0, "crumb": None, "opener": None}
+_YAHOO_CRUMB_LOCK = threading.Lock()
+
+
 def _tv_post_scan(market: str, tickers: list[str]) -> list[dict]:
     url = f"https://scanner.tradingview.com/{market}/scan"
     payload = json.dumps(
@@ -732,7 +738,9 @@ def _tv_post_scan(market: str, tickers: list[str]) -> list[dict]:
         data=payload,
         headers={
             "Content-Type": "application/json",
-            "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) Chrome/126.0.0.0",
+            "Origin": "https://www.tradingview.com",
+            "Referer": "https://www.tradingview.com/",
+            "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/126.0.0.0 Safari/537.36",
         },
         method="POST",
     )
@@ -744,7 +752,10 @@ def _tv_post_scan(market: str, tickers: list[str]) -> list[dict]:
 def fetch_tradingview_scan(market: str, tv_to_sym: dict[str, str]) -> dict[str, dict]:
     if not tv_to_sym:
         return {}
-    tickers = list(tv_to_sym.keys())
+    now = time.time()
+    tickers = [t for t in tv_to_sym.keys() if (now - TV_BAD_TICKERS.get(t, 0.0)) >= TV_BAD_TTL_SEC]
+    if not tickers:
+        return {}
     rows: list[dict] = []
     try:
         rows = _tv_post_scan(market, tickers)
@@ -756,6 +767,7 @@ def fetch_tradingview_scan(market: str, tv_to_sym: dict[str, str]) -> dict[str, 
             res.update(fetch_tradingview_scan(market, {k: tv_to_sym[k] for k in tickers[:mid]}))
             res.update(fetch_tradingview_scan(market, {k: tv_to_sym[k] for k in tickers[mid:]}))
             return res
+        TV_BAD_TICKERS[tickers[0]] = time.time()
         return {}
 
     out: dict[str, dict] = {}
@@ -830,6 +842,9 @@ def fetch_binance_batch(symbols: list[str]) -> dict[str, dict]:
     missing_crypto = [s for s in clean if s not in out]
     if missing_crypto:
         out.update(fetch_kraken_batch(missing_crypto))
+    missing_crypto2 = [s for s in clean if s not in out]
+    if missing_crypto2:
+        out.update(fetch_coingecko_batch(missing_crypto2))
     return out
 
 
@@ -919,6 +934,166 @@ def fetch_tradingview_crypto_usd(symbols: list[str]) -> dict[str, dict]:
         }
         _store_quote(orig_sym, "yahoo", q)
         out[orig_sym] = q
+    return out
+
+
+def _get_yahoo_opener_and_crumb():
+    import http.cookiejar
+    with _YAHOO_CRUMB_LOCK:
+        now = time.time()
+        if _YAHOO_CRUMB_CACHE["opener"] and _YAHOO_CRUMB_CACHE["crumb"] and (now - float(_YAHOO_CRUMB_CACHE["ts"])) < 2700:
+            return _YAHOO_CRUMB_CACHE["opener"], _YAHOO_CRUMB_CACHE["crumb"]
+        cj = http.cookiejar.CookieJar()
+        opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(cj))
+        opener.addheaders = [
+            ("User-Agent", "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/126.0.0.0 Safari/537.36"),
+            ("Accept", "application/json,text/html,*/*"),
+        ]
+        try:
+            opener.open("https://fc.yahoo.com", timeout=5).read()
+        except Exception:
+            pass
+        crumb = opener.open("https://query1.finance.yahoo.com/v1/test/getcrumb", timeout=5).read().decode("utf-8").strip()
+        if crumb and "<" not in crumb:
+            _YAHOO_CRUMB_CACHE["opener"] = opener
+            _YAHOO_CRUMB_CACHE["crumb"] = crumb
+            _YAHOO_CRUMB_CACHE["ts"] = now
+            return opener, crumb
+    return None, None
+
+
+def fetch_yahoo_batch_v7(symbols: list[str]) -> dict[str, dict]:
+    """Busca todos os simbolos faltantes em 1 unica chamada no Yahoo Finance v7."""
+    if not symbols:
+        return {}
+    out: dict[str, dict] = {}
+    y_to_orig: dict[str, list[str]] = {}
+    for sym in symbols:
+        s = sym.strip().upper()
+        ys = YAHOO_FUTURES_FALLBACK.get(s, s)
+        y_to_orig.setdefault(ys, []).append(s)
+    try:
+        opener, crumb = _get_yahoo_opener_and_crumb()
+        if not opener or not crumb:
+            return {}
+        y_list = ",".join(urllib.parse.quote(k) for k in y_to_orig.keys())
+        url = f"https://query1.finance.yahoo.com/v7/finance/quote?symbols={y_list}&crumb={urllib.parse.quote(crumb)}"
+        raw = opener.open(url, timeout=6).read().decode("utf-8")
+        rows = json.loads(raw).get("quoteResponse", {}).get("result", [])
+        for row in rows:
+            ys = row.get("symbol")
+            price = row.get("regularMarketPrice")
+            if price is None:
+                continue
+            price = float(price)
+            chg = row.get("regularMarketChangePercent")
+            hi = row.get("regularMarketDayHigh")
+            lo = row.get("regularMarketDayLow")
+            closed = str(row.get("marketState", "")).upper() not in ("REGULAR", "PRE", "POST", "")
+            for orig_sym in y_to_orig.get(ys, []):
+                q = {
+                    "symbol": orig_sym,
+                    "source": "yahoo",
+                    "price": price,
+                    "change_pct": round(float(chg), 2) if chg is not None else None,
+                    "high": float(hi) if hi is not None else None,
+                    "low": float(lo) if lo is not None else None,
+                    "market_closed": closed,
+                }
+                src_cache = "binance" if detect_source(orig_sym) == "binance" else "yahoo"
+                _store_quote(orig_sym, src_cache, q)
+                out[orig_sym] = q
+    except Exception:
+        with _YAHOO_CRUMB_LOCK:
+            _YAHOO_CRUMB_CACHE["ts"] = 0.0
+    return out
+
+
+def fetch_erapi_forex(symbols: list[str]) -> dict[str, dict]:
+    """Fallback de 1 chamada para todos os pares Forex (funciona em qualquer IP)."""
+    if not symbols:
+        return {}
+    out: dict[str, dict] = {}
+    try:
+        req = urllib.request.Request(
+            "https://open.er-api.com/v6/latest/USD",
+            headers={"User-Agent": f"AlertaMercado/{APP_VERSION}"},
+        )
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            rates = json.loads(resp.read().decode("utf-8")).get("rates", {})
+        if not rates:
+            return {}
+        for s in symbols:
+            su = s.strip().upper()
+            p_val = None
+            if su == "USDBRL=X" and rates.get("BRL"):
+                p_val = float(rates["BRL"])
+            elif su == "EURUSD=X" and rates.get("EUR"):
+                p_val = 1.0 / float(rates["EUR"])
+            elif su == "GBPUSD=X" and rates.get("GBP"):
+                p_val = 1.0 / float(rates["GBP"])
+            elif su == "AUDUSD=X" and rates.get("AUD"):
+                p_val = 1.0 / float(rates["AUD"])
+            elif su == "USDJPY=X" and rates.get("JPY"):
+                p_val = float(rates["JPY"])
+            elif su == "USDCHF=X" and rates.get("CHF"):
+                p_val = float(rates["CHF"])
+            elif su == "USDCAD=X" and rates.get("CAD"):
+                p_val = float(rates["CAD"])
+            elif su == "USDMXN=X" and rates.get("MXN"):
+                p_val = float(rates["MXN"])
+            if p_val is not None:
+                q = {
+                    "symbol": su,
+                    "source": "er-api",
+                    "price": round(p_val, 5),
+                    "change_pct": None,
+                    "high": None,
+                    "low": None,
+                    "market_closed": False,
+                }
+                _store_quote(su, "yahoo", q)
+                out[su] = q
+    except Exception:
+        pass
+    return out
+
+
+def fetch_coingecko_batch(symbols: list[str]) -> dict[str, dict]:
+    """Fallback global CoinGecko para cripto."""
+    cg_map = {
+        "BTCUSD": "bitcoin", "BTCUSDT": "bitcoin",
+        "ETHUSD": "ethereum", "ETHUSDT": "ethereum",
+        "SOLUSD": "solana", "SOLUSDT": "solana",
+    }
+    wanted = [s.strip().upper() for s in symbols if s.strip().upper() in cg_map]
+    if not wanted:
+        return {}
+    out: dict[str, dict] = {}
+    try:
+        ids = ",".join(sorted({cg_map[s] for s in wanted}))
+        url = f"https://api.coingecko.com/api/v3/simple/price?ids={ids}&vs_currencies=usd&include_24hr_change=true"
+        req = urllib.request.Request(url, headers={"User-Agent": f"AlertaMercado/{APP_VERSION}"})
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        for orig_sym in wanted:
+            row = data.get(cg_map[orig_sym])
+            if not row or row.get("usd") is None:
+                continue
+            src_cache = "binance" if detect_source(orig_sym) == "binance" else "yahoo"
+            q = {
+                "symbol": orig_sym,
+                "source": "coingecko",
+                "price": float(row["usd"]),
+                "change_pct": round(float(row.get("usd_24h_change", 0.0)), 2) if row.get("usd_24h_change") is not None else None,
+                "high": None,
+                "low": None,
+                "market_closed": False,
+            }
+            _store_quote(orig_sym, src_cache, q)
+            out[orig_sym] = q
+    except Exception:
+        pass
     return out
 
 
@@ -1104,18 +1279,32 @@ def refresh_watchlist_cache() -> list[dict]:
                 yahoo_fallback.append(it)
 
         if fx_fallback:
-            fetch_tradingview_scan("forex", fx_fallback)
+            got_fx = fetch_tradingview_scan("forex", fx_fallback)
+            still_fx = [s for s in fx_fallback.values() if s not in got_fx]
+            if still_fx:
+                got_er = fetch_erapi_forex(still_fx)
+                for s in still_fx:
+                    if s not in got_er:
+                        yahoo_fallback.append({"symbol": s, "source": "yahoo"})
         if crypto_fallback:
             fetch_binance_batch(crypto_fallback)
+        if any(it["symbol"].upper() == "USDBRL=X" for it in yahoo_fallback):
+            got_brl = fetch_erapi_forex(["USDBRL=X"])
+            if "USDBRL=X" in got_brl:
+                yahoo_fallback = [it for it in yahoo_fallback if it["symbol"].upper() != "USDBRL=X"]
         if yahoo_fallback:
-            with concurrent.futures.ThreadPoolExecutor(max_workers=10) as pool:
-                def _load_y(item: dict) -> None:
-                    try:
-                        q = _fetch_yahoo_single(item["symbol"].upper())
-                        _store_quote(item["symbol"].upper(), "yahoo", q)
-                    except Exception:
-                        pass
-                list(pool.map(_load_y, yahoo_fallback))
+            y_syms = [it["symbol"].upper() for it in yahoo_fallback]
+            got_v7 = fetch_yahoo_batch_v7(y_syms)
+            rem = [it for it in yahoo_fallback if it["symbol"].upper() not in got_v7]
+            if rem:
+                with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+                    def _load_y(item: dict) -> None:
+                        try:
+                            q = _fetch_yahoo_single(item["symbol"].upper())
+                            _store_quote(item["symbol"].upper(), "yahoo", q)
+                        except Exception:
+                            pass
+                    list(pool.map(_load_y, rem[:8]))
 
     results = []
     with cache_lock:
