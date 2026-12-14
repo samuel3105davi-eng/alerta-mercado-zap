@@ -33,7 +33,7 @@ from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-APP_VERSION = "v8.3"
+APP_VERSION = "v9.0"
 BASE_DIR = Path(__file__).resolve().parent
 DB_PATH = Path(os.environ.get("DB_PATH", str(BASE_DIR / "alerts.db")))
 STATIC_DIR = BASE_DIR / "static"
@@ -160,7 +160,7 @@ YAHOO_FUTURES_FALLBACK = {
 }
 
 DEFAULT_WATCHLIST = [
-    # Brasil
+    # Brasil (Tempo Real B3 / TradingView / AwesomeAPI)
     ("USDBRL=X", "USD/BRL", "Brasil", "yahoo"),
     ("WIN=F", "Mini Indice (WIN)", "Brasil", "yahoo"),
     ("WDO=F", "Mini Dolar (WDO)", "Brasil", "yahoo"),
@@ -173,47 +173,32 @@ DEFAULT_WATCHLIST = [
     ("DI1F31", "DI1 Jan/31 (B3)", "Brasil", "yahoo"),
     ("DI1F33", "DI1 Jan/33 (B3)", "Brasil", "yahoo"),
     ("BR10Y", "Juros Brasil 10A (BR10Y)", "Brasil", "yahoo"),
-    # Juros & VIX
-    ("^VIX", "VIX (Volatilidade)", "Juros & VIX", "yahoo"),
-    ("US10Y", "Juros EUA 10A (US10Y)", "Juros & VIX", "yahoo"),
-    ("US02Y", "Juros EUA 2A (US02Y)", "Juros & VIX", "yahoo"),
-    ("US30Y", "Juros EUA 30A (US30Y)", "Juros & VIX", "yahoo"),
-    ("ZN=F", "T-Note 10A Fut (ZN)", "Juros & VIX", "yahoo"),
-    ("ZQ=F", "Fed Funds Fut (ZQ)", "Juros & VIX", "yahoo"),
-    # Indices CFD
-    ("DX-Y.NYB", "DXY (Dolar Index)", "Indices", "yahoo"),
-    ("US500", "US500 (S&P 500)", "Indices", "yahoo"),
-    ("US100", "US100 (Nasdaq 100)", "Indices", "yahoo"),
-    ("US30", "US30 (Dow Jones)", "Indices", "yahoo"),
-    ("US2000", "US2000 (Russell 2000)", "Indices", "yahoo"),
-    ("DE40", "DE40 (DAX 40)", "Indices", "yahoo"),
-    ("UK100", "UK100 (FTSE 100)", "Indices", "yahoo"),
-    ("EU50", "EU50 (Euro Stoxx 50)", "Indices", "yahoo"),
-    ("HK50", "HK50 (Hang Seng)", "Indices", "yahoo"),
-    ("JP225", "JP225 (Nikkei 225)", "Indices", "yahoo"),
-    # Forex CFD
-    ("EURUSD=X", "EUR/USD", "Forex", "yahoo"),
-    ("GBPUSD=X", "GBP/USD", "Forex", "yahoo"),
-    ("USDJPY=X", "USD/JPY", "Forex", "yahoo"),
-    ("AUDUSD=X", "AUD/USD", "Forex", "yahoo"),
-    ("NZDUSD=X", "NZD/USD", "Forex", "yahoo"),
-    ("USDCAD=X", "USD/CAD", "Forex", "yahoo"),
-    ("USDCHF=X", "USD/CHF", "Forex", "yahoo"),
-    ("USDMXN=X", "USD/MXN", "Forex", "yahoo"),
-    # Commodities CFD
-    ("XAUUSD", "Ouro Spot (XAU/USD)", "Commodities", "yahoo"),
-    ("XAGUSD", "Prata Spot (XAG/USD)", "Commodities", "yahoo"),
-    ("UKOIL", "Petroleo Brent (UKOIL)", "Commodities", "yahoo"),
-    ("USOIL", "Petroleo WTI (USOIL)", "Commodities", "yahoo"),
-    ("COPPER", "Cobre (HG)", "Commodities", "yahoo"),
-    # Cripto CFD (USD) + Binance (USDT)
-    ("BTCUSD", "Bitcoin (BTC/USD)", "Cripto", "yahoo"),
-    ("ETHUSD", "Ethereum (ETH/USD)", "Cripto", "yahoo"),
-    ("SOLUSD", "Solana (SOL/USD)", "Cripto", "yahoo"),
-    ("BTCUSDT", "Bitcoin (Binance USDT)", "Cripto", "binance"),
+    # cTrader / Pepperstone (Tempo Real Tick-a-Tick)
+    ("US500", "US500 (S&P 500)", "Indices", "ctrader"),
+    ("NAS100", "NAS100 (Nasdaq 100)", "Indices", "ctrader"),
+    ("US30", "US30 (Dow Jones)", "Indices", "ctrader"),
+    ("US2000", "US2000 (Russell 2000)", "Indices", "ctrader"),
+    ("GER40", "GER40 (DAX 40)", "Indices", "ctrader"),
+    ("UK100", "UK100 (FTSE 100)", "Indices", "ctrader"),
+    ("EUSTX50", "EUSTX50 (Euro Stoxx 50)", "Indices", "ctrader"),
+    ("HK50", "HK50 (Hang Seng)", "Indices", "ctrader"),
+    ("JPN225", "JPN225 (Nikkei 225)", "Indices", "ctrader"),
+    ("EURUSD", "EUR/USD", "Forex", "ctrader"),
+    ("GBPUSD", "GBP/USD", "Forex", "ctrader"),
+    ("USDJPY", "USD/JPY", "Forex", "ctrader"),
+    ("AUDUSD", "AUD/USD", "Forex", "ctrader"),
+    ("USDCHF", "USD/CHF", "Forex", "ctrader"),
+    ("USDCAD", "USD/CAD", "Forex", "ctrader"),
+    ("XAUUSD", "Ouro Spot (XAU/USD)", "Commodities", "ctrader"),
+    ("XAGUSD", "Prata Spot (XAG/USD)", "Commodities", "ctrader"),
+    ("XTIUSD", "Petroleo WTI (XTIUSD)", "Commodities", "ctrader"),
+    ("XBRUSD", "Petroleo Brent (XBRUSD)", "Commodities", "ctrader"),
+    ("BTCUSD", "Bitcoin (BTC/USD)", "Cripto", "ctrader"),
+    ("ETHUSD", "Ethereum (ETH/USD)", "Cripto", "ctrader"),
+    ("SOLUSD", "Solana (SOL/USD)", "Cripto", "ctrader"),
 ]
 
-DEFAULT_PINNED = {"EURUSD=X", "US500", "USDBRL=X", "XAUUSD", "BTCUSD"}
+DEFAULT_PINNED = {"USDBRL=X", "WIN=F", "US500", "EURUSD", "XAUUSD", "BTCUSD"}
 
 NEWS_FEEDS = [
     {
@@ -636,6 +621,11 @@ def get_config() -> dict:
                 "briefing_close": cfg.get("briefing_close", "1") == "1",
                 "cal_alert_high": cfg.get("cal_alert_high", "1") == "1",
                 "cal_currencies": cfg.get("cal_currencies", "USD,EUR,GBP,JPY,BRL"),
+                "ctrader_client_id": cfg.get("ctrader_client_id", "") or os.environ.get("CTRADER_CLIENT_ID", ""),
+                "ctrader_client_secret": cfg.get("ctrader_client_secret", "") or os.environ.get("CTRADER_CLIENT_SECRET", ""),
+                "ctrader_access_token": cfg.get("ctrader_access_token", "") or os.environ.get("CTRADER_ACCESS_TOKEN", ""),
+                "ctrader_account_id": cfg.get("ctrader_account_id", "") or os.environ.get("CTRADER_ACCOUNT_ID", ""),
+                "ctrader_env": (cfg.get("ctrader_env", "") or os.environ.get("CTRADER_ENV", "live") or "live").lower(),
             }
         finally:
             conn.close()
@@ -659,6 +649,11 @@ def save_config(body: dict) -> dict:
         "briefing_close": "1" if body.get("briefing_close", current["briefing_close"]) else "0",
         "cal_alert_high": "1" if body.get("cal_alert_high", current["cal_alert_high"]) else "0",
         "cal_currencies": (body.get("cal_currencies", current["cal_currencies"]) or "USD,EUR,BRL").upper(),
+        "ctrader_client_id": (body.get("ctrader_client_id", current["ctrader_client_id"]) or "").strip(),
+        "ctrader_client_secret": current["ctrader_client_secret"] if body.get("ctrader_client_secret") in (None, "", "******") else str(body.get("ctrader_client_secret")).strip(),
+        "ctrader_access_token": current["ctrader_access_token"] if body.get("ctrader_access_token") in (None, "", "******") else str(body.get("ctrader_access_token")).strip(),
+        "ctrader_account_id": re.sub(r"[^0-9]", "", str(body.get("ctrader_account_id", current["ctrader_account_id"]) or "")),
+        "ctrader_env": "demo" if str(body.get("ctrader_env", current["ctrader_env"])).lower() == "demo" else "live",
     }
     with db_lock:
         conn = get_conn()
@@ -673,11 +668,12 @@ def save_config(body: dict) -> dict:
         finally:
             conn.close()
     check_event.set()
+    restart_ctrader_feed_async()
     return get_config()
 
 
 def detect_source(symbol: str, requested_source: str = "auto") -> str:
-    if requested_source in ("binance", "yahoo"):
+    if requested_source in ("binance", "yahoo", "ctrader"):
         return requested_source
     sym = symbol.upper().strip()
     if sym.endswith(("USDT", "USDC", "BUSD")) and "=" not in sym and "-" not in sym:
@@ -1210,24 +1206,25 @@ def refresh_watchlist_cache() -> list[dict]:
     cfg = get_config()
     prov = CFD_PROVIDERS.get(cfg["cfd_provider"], "FX")
 
+    non_ct_items = [i for i in items if detect_source(i["symbol"], i["source"]) != "ctrader"]
     binance_syms = [
         i["symbol"].upper()
-        for i in items
+        for i in non_ct_items
         if detect_source(i["symbol"], i["source"]) == "binance"
     ]
     crypto_usd_syms = [
         i["symbol"].upper()
-        for i in items
+        for i in non_ct_items
         if i["symbol"].upper() in ("BTCUSD", "ETHUSD", "SOLUSD")
     ]
     tv_forex_needed = {
         f"{prov}:{TV_FOREX_BASE[i['symbol'].upper()]}": i["symbol"].upper()
-        for i in items
+        for i in non_ct_items
         if i["symbol"].upper() in TV_FOREX_BASE
     }
     tv_global_needed = {
-        (TV_GLOBAL_PRIMARY[i["symbol"].upper()] if i["symbol"].upper() in TV_GLOBAL_PRIMARY else i["symbol"].upper()): i["symbol"].upper()
-        for i in items
+        (TV_GLOBAL_PRIMARY[i["symbol"].upper()] if i["symbol"].upper() in TV_FOREX_BASE or i["symbol"].upper() in TV_GLOBAL_PRIMARY else i["symbol"].upper()): i["symbol"].upper()
+        for i in non_ct_items
         if i["symbol"].upper() in TV_GLOBAL_PRIMARY or ":" in i["symbol"]
     }
 
@@ -1250,7 +1247,7 @@ def refresh_watchlist_cache() -> list[dict]:
     now = time.time()
     missing_items = []
     with cache_lock:
-        for i in items:
+        for i in non_ct_items:
             sym = i["symbol"].upper()
             src = detect_source(sym, i["source"])
             entry = quote_cache.get((sym, src))
@@ -1877,6 +1874,221 @@ def run_check_cycle() -> dict:
     return {"checked": len(active_alerts), "triggered": triggered_count}
 
 
+CTRADER_STATUS: dict[str, object] = {
+    "sdk_installed": False,
+    "connected": False,
+    "account_id": None,
+    "subscribed": 0,
+    "message": "Aguardando credenciais cTrader",
+}
+_CTRADER_CLIENT = None
+_CTRADER_LOCK = threading.Lock()
+_CTRADER_REACTOR_STARTED = False
+
+CTRADER_ALIASES = {
+    "NAS100": ["NAS100", "USTEC", "US100", "NDX100"],
+    "US500": ["US500", "SPX500"],
+    "US30": ["US30", "DJ30", "WS30"],
+    "US2000": ["US2000", "RUT"],
+    "GER40": ["GER40", "DE40", "DAX40"],
+    "UK100": ["UK100", "FTSE100"],
+    "EUSTX50": ["EUSTX50", "EU50", "STOXX50"],
+    "HK50": ["HK50", "HSI50"],
+    "JPN225": ["JPN225", "JP225", "NIKKEI225"],
+    "XTIUSD": ["XTIUSD", "USOIL", "WTI"],
+    "XBRUSD": ["XBRUSD", "UKOIL", "BRENT"],
+}
+
+
+def get_ctrader_status() -> dict:
+    with _CTRADER_LOCK:
+        return dict(CTRADER_STATUS)
+
+
+def _start_ctrader_client(cfg: dict) -> None:
+    global _CTRADER_CLIENT, _CTRADER_REACTOR_STARTED
+    try:
+        from ctrader_open_api import Client, Protobuf, TcpProtocol, EndPoints
+        from ctrader_open_api.messages.OpenApiCommonMessages_pb2 import ProtoHeartbeatEvent
+        from ctrader_open_api.messages.OpenApiMessages_pb2 import (
+            ProtoOAApplicationAuthReq,
+            ProtoOAApplicationAuthRes,
+            ProtoOAGetAccountListByAccessTokenReq,
+            ProtoOAGetAccountListByAccessTokenRes,
+            ProtoOAAccountAuthReq,
+            ProtoOAAccountAuthRes,
+            ProtoOASymbolsListReq,
+            ProtoOASymbolsListRes,
+            ProtoOASubscribeSpotsReq,
+            ProtoOASubscribeSpotsRes,
+            ProtoOASpotEvent,
+            ProtoOAErrorRes,
+        )
+        from twisted.internet import reactor
+    except ImportError:
+        with _CTRADER_LOCK:
+            CTRADER_STATUS.update({"sdk_installed": False, "connected": False, "message": "Pacote ctrader-open-api nao instalado"})
+        return
+
+    with _CTRADER_LOCK:
+        CTRADER_STATUS["sdk_installed"] = True
+
+    cid = cfg.get("ctrader_client_id", "").strip()
+    csec = cfg.get("ctrader_client_secret", "").strip()
+    tok = cfg.get("ctrader_access_token", "").strip()
+    if not (cid and csec and tok):
+        with _CTRADER_LOCK:
+            CTRADER_STATUS.update({"connected": False, "subscribed": 0, "message": "Preencha Client ID, Secret e Access Token"})
+        return
+
+    env = cfg.get("ctrader_env", "live").lower()
+    host = EndPoints.PROTOBUF_DEMO_HOST if env == "demo" else EndPoints.PROTOBUF_LIVE_HOST
+    acc_id_cfg = int(cfg["ctrader_account_id"]) if cfg.get("ctrader_account_id") else None
+
+    state = {"account_id": acc_id_cfg, "id_to_sym": {}, "digits": {}}
+    client = Client(host, EndPoints.PROTOBUF_PORT, TcpProtocol)
+
+    def _on_err(failure):
+        add_log("WARN", f"cTrader erro: {failure}")
+
+    def _send_account_auth(aid: int):
+        state["account_id"] = aid
+        req = ProtoOAAccountAuthReq()
+        req.ctidTraderAccountId = aid
+        req.accessToken = tok
+        d = client.send(req)
+        d.addErrback(_on_err)
+
+    def _connected(cli):
+        with _CTRADER_LOCK:
+            CTRADER_STATUS.update({"connected": False, "message": f"Conectado ({env}), autenticando app..."})
+        req = ProtoOAApplicationAuthReq()
+        req.clientId = cid
+        req.clientSecret = csec
+        d = cli.send(req)
+        d.addErrback(_on_err)
+
+    def _disconnected(cli, reason):
+        with _CTRADER_LOCK:
+            CTRADER_STATUS.update({"connected": False, "subscribed": 0, "message": f"Desconectado: {reason}"})
+
+    def _on_message(cli, message):
+        pt = message.payloadType
+        if pt in (ProtoHeartbeatEvent().payloadType, ProtoOASubscribeSpotsRes().payloadType):
+            return
+        payload = Protobuf.extract(message)
+        if pt == ProtoOAErrorRes().payloadType:
+            msg_err = f"{getattr(payload, 'errorCode', '')}: {getattr(payload, 'description', '')}"
+            with _CTRADER_LOCK:
+                CTRADER_STATUS["message"] = f"Erro cTrader: {msg_err}"
+            add_log("WARN", f"cTrader API: {msg_err}")
+            return
+        if pt == ProtoOAApplicationAuthRes().payloadType:
+            if state["account_id"]:
+                _send_account_auth(state["account_id"])
+            else:
+                req = ProtoOAGetAccountListByAccessTokenReq()
+                req.accessToken = tok
+                d = cli.send(req)
+                d.addErrback(_on_err)
+        elif pt == ProtoOAGetAccountListByAccessTokenRes().payloadType:
+            accs = list(getattr(payload, "ctidTraderAccount", []))
+            if not accs:
+                with _CTRADER_LOCK:
+                    CTRADER_STATUS["message"] = "Nenhuma conta encontrada para este Access Token"
+                return
+            chosen = next((a for a in accs if getattr(a, "isLive", False) == (env == "live")), accs[0])
+            _send_account_auth(int(chosen.ctidTraderAccountId))
+        elif pt == ProtoOAAccountAuthRes().payloadType:
+            with _CTRADER_LOCK:
+                CTRADER_STATUS.update({"connected": True, "account_id": state["account_id"], "message": f"Conta #{state['account_id']} autenticada, listando simbolos..."})
+            req = ProtoOASymbolsListReq()
+            req.ctidTraderAccountId = state["account_id"]
+            req.includeArchivedSymbols = False
+            d = cli.send(req)
+            d.addErrback(_on_err)
+        elif pt == ProtoOASymbolsListRes().payloadType:
+            by_name = {s.symbolName.upper(): s for s in getattr(payload, "symbol", [])}
+            wanted = [w[0].upper() for w in DEFAULT_WATCHLIST if w[3] == "ctrader"]
+            sub_ids = []
+            for w_sym in wanted:
+                candidates = CTRADER_ALIASES.get(w_sym, [w_sym])
+                match = None
+                for c in candidates:
+                    if c.upper() in by_name:
+                        match = by_name[c.upper()]
+                        break
+                if match:
+                    sid = int(match.symbolId)
+                    state["id_to_sym"][sid] = w_sym
+                    state["digits"][sid] = int(getattr(match, "digits", 5) or 5)
+                    sub_ids.append(sid)
+            if sub_ids:
+                req = ProtoOASubscribeSpotsReq()
+                req.ctidTraderAccountId = state["account_id"]
+                req.symbolId.extend(sub_ids)
+                req.subscribeToSpotTimestamp = True
+                d = cli.send(req)
+                d.addErrback(_on_err)
+            with _CTRADER_LOCK:
+                CTRADER_STATUS.update({"connected": True, "subscribed": len(sub_ids), "message": f"Tempo Real Pepperstone ativo ({len(sub_ids)}/{len(wanted)} ativos)"})
+            add_log("INFO", f"cTrader Pepperstone conectada: {len(sub_ids)} ativos assinados em tempo real.")
+        elif pt == ProtoOASpotEvent().payloadType:
+            sid = int(payload.symbolId)
+            orig_sym = state["id_to_sym"].get(sid)
+            if not orig_sym:
+                return
+            bid_raw = getattr(payload, "bid", 0) or 0
+            ask_raw = getattr(payload, "ask", 0) or 0
+            if bid_raw and ask_raw:
+                price_raw = (bid_raw + ask_raw) / 2.0
+            else:
+                price_raw = float(bid_raw or ask_raw)
+            if price_raw <= 0:
+                return
+            digits = min(5, max(2, state["digits"].get(sid, 5)))
+            price = round(price_raw / 100000.0, digits)
+            q = {
+                "symbol": orig_sym,
+                "source": "pepperstone",
+                "price": price,
+                "change_pct": None,
+                "high": None,
+                "low": None,
+                "market_closed": False,
+            }
+            _store_quote(orig_sym, "ctrader", q)
+            check_event.set()
+
+    client.setConnectedCallback(_connected)
+    client.setDisconnectedCallback(_disconnected)
+    client.setMessageReceivedCallback(_on_message)
+
+    def _boot_in_reactor():
+        global _CTRADER_CLIENT
+        if _CTRADER_CLIENT is not None:
+            try:
+                _CTRADER_CLIENT.stopService()
+            except Exception:
+                pass
+        _CTRADER_CLIENT = client
+        client.startService()
+
+    if _CTRADER_REACTOR_STARTED:
+        reactor.callFromThread(_boot_in_reactor)
+    else:
+        _CTRADER_REACTOR_STARTED = True
+        def _run_reactor():
+            _boot_in_reactor()
+            reactor.run(installSignalHandlers=False)
+        threading.Thread(target=_run_reactor, daemon=True).start()
+
+
+def restart_ctrader_feed_async() -> None:
+    cfg = get_config()
+    threading.Thread(target=_start_ctrader_client, args=(cfg,), daemon=True).start()
+
+
 def realtime_engine_loop() -> None:
     add_log("INFO", f"Motor Tempo Real {APP_VERSION} iniciado.")
     last_cal_check = 0.0
@@ -2119,7 +2331,8 @@ self.addEventListener('notificationclick', (event) => {
                 200,
                 {
                     "version": APP_VERSION,
-                    "config": cfg,
+                    "config": {**cfg, "ctrader_client_secret": "******" if cfg.get("ctrader_client_secret") else "", "ctrader_access_token": "******" if cfg.get("ctrader_access_token") else ""},
+                    "ctrader_status": get_ctrader_status(),
                     "alerts": alerts,
                     "news_alerts": news_alerts,
                     "logs": logs,
@@ -2455,6 +2668,7 @@ self.addEventListener('notificationclick', (event) => {
 def main() -> None:
     init_db()
     ensure_siren_wav()
+    restart_ctrader_feed_async()
     threading.Thread(target=realtime_engine_loop, daemon=True).start()
     threading.Thread(target=news_and_briefing_loop, daemon=True).start()
     threading.Thread(target=calendar_warmer_loop, daemon=True).start()

@@ -3,7 +3,7 @@ services:
     name: alerta-mercado-zap
     runtime: python
     plan: free
-    buildCommand: ""
+    buildCommand: "pip install -r requirements.txt"
     startCommand: python3 app.py
     healthCheckPath: /health
     envVars:

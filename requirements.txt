@@ -1,1 +1,1 @@
-# Zero external dependencies - Python 3.10+ stdlib only
+ctrader-open-api

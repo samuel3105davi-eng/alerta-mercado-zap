@@ -388,8 +388,7 @@
         <div class="filter-bar">
           <button class="pill active" onclick="setCategory('Todos', this)">Todos</button>
           <button class="pill" onclick="setCategory('Brasil', this)">Brasil</button>
-          <button class="pill" onclick="setCategory('Juros & VIX', this)">Juros &amp; VIX</button>
-          <button class="pill" onclick="setCategory('Indices', this)">Indices</button>
+                    <button class="pill" onclick="setCategory('Indices', this)">Indices</button>
           <button class="pill" onclick="setCategory('Forex', this)">Forex</button>
           <button class="pill" onclick="setCategory('Commodities', this)">Commodities</button>
           <button class="pill" onclick="setCategory('Cripto', this)">Cripto</button>
@@ -592,6 +591,29 @@
         <p class="sym-sub" style="margin-top:10px;">
           <strong>Som no celular com tela bloqueada/app fechado:</strong> instale o app gratuito <strong>ntfy</strong> no Android/iOS, inscreva-se no mesmo nome de topico digitado acima e seus alertas tocam na hora mesmo com o navegador fechado. No PC Linux, o terminal ja toca a sirene direto nas caixas de som.
         </p>
+      </div>
+
+            <div class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title">cTrader Open API (Pepperstone Tempo Real)</h2>
+          <span class="sym-sub" id="ctraderStatusBadge">Status: verificando...</span>
+        </div>
+        <div class="form-grid">
+          <div>
+            <label>Ambiente cTrader</label>
+            <select id="ctraderEnv">
+              <option value="live">Live (Conta Real)</option>
+              <option value="demo">Demo</option>
+            </select>
+          </div>
+          <div><label>Account ID (opcional)</label><input id="ctraderAccountId" placeholder="Ex: 12345678 (auto se vazio)" /></div>
+          <div><label>Client ID</label><input id="ctraderClientId" placeholder="Cole seu Client ID do openapi.ctrader.com" /></div>
+          <div><label>Client Secret</label><input id="ctraderClientSecret" type="password" placeholder="Cole seu Client Secret" /></div>
+          <div style="grid-column: 1 / -1;"><label>Access Token</label><input id="ctraderAccessToken" type="password" placeholder="Cole seu Access Token OAuth da cTrader" /></div>
+        </div>
+        <div style="margin-top:10px;">
+          <button class="primary" onclick="saveConfig()">Salvar e Conectar cTrader</button>
+        </div>
       </div>
 
       <div class="panel">
@@ -1100,7 +1122,12 @@
           briefing_open: document.getElementById("briefOpen").checked,
           briefing_mid: document.getElementById("briefMid").checked,
           briefing_close: document.getElementById("briefClose").checked,
-          cal_alert_high: document.getElementById("calHigh").checked
+          cal_alert_high: document.getElementById("calHigh").checked,
+          ctrader_env: document.getElementById("ctraderEnv").value,
+          ctrader_account_id: document.getElementById("ctraderAccountId").value,
+          ctrader_client_id: document.getElementById("ctraderClientId").value,
+          ctrader_client_secret: document.getElementById("ctraderClientSecret").value,
+          ctrader_access_token: document.getElementById("ctraderAccessToken").value
         })
       });
       toast(res.ok ? "Configuracoes salvas!" : "Erro ao salvar.");
@@ -1151,7 +1178,20 @@
           document.getElementById("briefMid").checked = !!data.config.briefing_mid;
           document.getElementById("briefClose").checked = !!data.config.briefing_close;
           document.getElementById("calHigh").checked = !!data.config.cal_alert_high;
+          document.getElementById("ctraderEnv").value = data.config.ctrader_env || "live";
+          document.getElementById("ctraderAccountId").value = data.config.ctrader_account_id || "";
+          document.getElementById("ctraderClientId").value = data.config.ctrader_client_id || "";
+          document.getElementById("ctraderClientSecret").value = data.config.ctrader_client_secret || "";
+          document.getElementById("ctraderAccessToken").value = data.config.ctrader_access_token || "";
           firstLoad = false;
+        }
+        if (data.ctrader_status) {
+          const cs = data.ctrader_status;
+          const badge = document.getElementById("ctraderStatusBadge");
+          if (badge) {
+            badge.textContent = cs.message || "Aguardando";
+            badge.style.color = cs.connected ? "#22c55e" : "#f59e0b";
+          }
         }
 
         const alerts = data.alerts || [];
