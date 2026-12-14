@@ -29,7 +29,7 @@ from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-APP_VERSION = "v7.3"
+APP_VERSION = "v7.4"
 BASE_DIR = Path(__file__).resolve().parent
 DB_PATH = Path(os.environ.get("DB_PATH", str(BASE_DIR / "alerts.db")))
 STATIC_DIR = BASE_DIR / "static"
@@ -78,9 +78,14 @@ TV_GLOBAL_MAP = {
     "ZT=F": "CBOT:ZT1!",
     "^BVSP": "BMFBOVESPA:IBOV",
     "WIN=F": "BMFBOVESPA:WIN1!",
-    "DI1F27": "BMFBOVESPA:DI1F27",
-    "DI1F28": "BMFBOVESPA:DI1F28",
-    "DI1F29": "BMFBOVESPA:DI1F29",
+    "DI11!": "BMFBOVESPA:DI11!",
+    "DI1F27": "BMFBOVESPA:DI1F2027",
+    "DI1F28": "BMFBOVESPA:DI1F2028",
+    "DI1F29": "BMFBOVESPA:DI1F2029",
+    "DI1F30": "BMFBOVESPA:DI1F2030",
+    "DI1F31": "BMFBOVESPA:DI1F2031",
+    "DI1F33": "BMFBOVESPA:DI1F2033",
+    "BR10Y": "TVC:BR10Y",
     "^GSPC": "CME_MINI:ES1!",
     "ES=F": "CME_MINI:ES1!",
     "NQ=F": "CME_MINI:NQ1!",
@@ -133,9 +138,14 @@ DEFAULT_WATCHLIST = [
     ("USDBRL=X", "USD/BRL", "Brasil", "yahoo"),
     ("WIN=F", "Mini Indice (WIN)", "Brasil", "yahoo"),
     ("^BVSP", "Ibovespa (B3)", "Brasil", "yahoo"),
+    ("DI11!", "DI1 Futuro Atual (B3)", "Brasil", "yahoo"),
     ("DI1F27", "DI1 Jan/27 (B3)", "Brasil", "yahoo"),
     ("DI1F28", "DI1 Jan/28 (B3)", "Brasil", "yahoo"),
     ("DI1F29", "DI1 Jan/29 (B3)", "Brasil", "yahoo"),
+    ("DI1F30", "DI1 Jan/30 (B3)", "Brasil", "yahoo"),
+    ("DI1F31", "DI1 Jan/31 (B3)", "Brasil", "yahoo"),
+    ("DI1F33", "DI1 Jan/33 (B3)", "Brasil", "yahoo"),
+    ("BR10Y", "Juros Brasil 10A (BR10Y)", "Brasil", "yahoo"),
     ("^VIX", "VIX (Volatilidade)", "Juros & VIX", "yahoo"),
     ("US10Y", "Juros EUA 10A (US10Y)", "Juros & VIX", "yahoo"),
     ("US02Y", "Juros EUA 2A (US02Y)", "Juros & VIX", "yahoo"),
