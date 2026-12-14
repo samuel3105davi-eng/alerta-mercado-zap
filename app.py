@@ -33,7 +33,7 @@ from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-APP_VERSION = "v8.1"
+APP_VERSION = "v8.2"
 BASE_DIR = Path(__file__).resolve().parent
 DB_PATH = Path(os.environ.get("DB_PATH", str(BASE_DIR / "alerts.db")))
 STATIC_DIR = BASE_DIR / "static"
@@ -83,8 +83,8 @@ TV_FOREX_BASE = {
 TV_GLOBAL_PRIMARY: dict[str, str] = {
     "USDBRL=X": "FX_IDC:USDBRL",
     # Indices CFD Spot
-    "US500": "TVC:SPX",
-    "US100": "TVC:NDX",
+    "US500": "SP:SPX",
+    "US100": "NASDAQ:NDX",
     "US30": "TVC:DJI",
     "US2000": "TVC:RUT",
     "DE40": "TVC:DEU40",
@@ -827,6 +827,63 @@ def fetch_binance_batch(symbols: list[str]) -> dict[str, dict]:
                     out[orig_sym] = q
     except Exception:
         pass
+    missing_crypto = [s for s in clean if s not in out]
+    if missing_crypto:
+        out.update(fetch_kraken_batch(missing_crypto))
+    return out
+
+
+def fetch_kraken_batch(symbols: list[str]) -> dict[str, dict]:
+    """Fallback global de cripto (funciona inclusive em IPs dos EUA/Render)."""
+    if not symbols:
+        return {}
+    pair_map = {
+        "BTCUSD": "XBTUSD", "BTCUSDT": "XBTUSD",
+        "ETHUSD": "ETHUSD", "ETHUSDT": "ETHUSD",
+        "SOLUSD": "SOLUSD", "SOLUSDT": "SOLUSD",
+    }
+    wanted = [s.strip().upper() for s in symbols if s.strip().upper() in pair_map]
+    if not wanted:
+        return {}
+    out: dict[str, dict] = {}
+    try:
+        pairs = ",".join(sorted({pair_map[s] for s in wanted}))
+        url = f"https://api.kraken.com/0/public/Ticker?pair={pairs}"
+        req = urllib.request.Request(url, headers={"User-Agent": f"AlertaMercado/{APP_VERSION}"})
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            data = json.loads(resp.read().decode("utf-8")).get("result", {})
+        kraken_aliases = {
+            "XXBTZUSD": "XBTUSD", "XBTUSD": "XBTUSD",
+            "XETHZUSD": "ETHUSD", "ETHUSD": "ETHUSD",
+            "SOLUSD": "SOLUSD",
+        }
+        by_pair: dict[str, dict] = {}
+        for k_pair, info in data.items():
+            norm = kraken_aliases.get(k_pair, k_pair)
+            last_p = float(info["c"][0])
+            open_p = float(info["o"]) if info.get("o") else None
+            chg = round((last_p - open_p) / open_p * 100.0, 2) if open_p else None
+            by_pair[norm] = {
+                "price": last_p,
+                "change_pct": chg,
+                "high": float(info["h"][1]) if info.get("h") else None,
+                "low": float(info["l"][1]) if info.get("l") else None,
+            }
+        for orig_sym in wanted:
+            info = by_pair.get(pair_map[orig_sym])
+            if not info:
+                continue
+            src_cache = "binance" if detect_source(orig_sym) == "binance" else "yahoo"
+            q = {
+                "symbol": orig_sym,
+                "source": "kraken",
+                **info,
+                "market_closed": False,
+            }
+            _store_quote(orig_sym, src_cache, q)
+            out[orig_sym] = q
+    except Exception:
+        pass
     return out
 
 
@@ -1051,14 +1108,14 @@ def refresh_watchlist_cache() -> list[dict]:
         if crypto_fallback:
             fetch_binance_batch(crypto_fallback)
         if yahoo_fallback:
-            with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+            with concurrent.futures.ThreadPoolExecutor(max_workers=10) as pool:
                 def _load_y(item: dict) -> None:
                     try:
                         q = _fetch_yahoo_single(item["symbol"].upper())
                         _store_quote(item["symbol"].upper(), "yahoo", q)
                     except Exception:
                         pass
-                list(pool.map(_load_y, yahoo_fallback[:6]))
+                list(pool.map(_load_y, yahoo_fallback))
 
     results = []
     with cache_lock:
